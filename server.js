@@ -25,7 +25,19 @@ async function bodyJson(req) {
   return raw ? JSON.parse(raw) : {};
 }
 
+let activeRuns = 0;
 const server = createServer(async (req, res) => {
+  // Local control-plane guard (self-audit fix): mutations are accepted
+  // only from this machine's own pages/clients. A hostile website's
+  // cross-origin POST to localhost, or a DNS-rebound host, is refused —
+  // runs spend the user's subscription quota, so the port is not public.
+  if (req.method !== "GET") {
+    const host = String(req.headers.host || "");
+    const origin = req.headers.origin;
+    const hostOk = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+    const originOk = !origin || new URL(origin).host === host;
+    if (!hostOk || !originOk) return json(res, 403, { error: "Refused: local requests only." });
+  }
   const url = new URL(req.url, "http://localhost");
   try {
     if (url.pathname === "/api/recipes") {
@@ -44,8 +56,11 @@ const server = createServer(async (req, res) => {
       return json(res, 200, estimateRun(recipe, brief || ""));
     }
     if (url.pathname === "/api/run" && req.method === "POST") {
+      if (activeRuns >= 2) return json(res, 429, { error: "Two runs are already in progress. Wait for one to finish." });
+      activeRuns++;
       const { recipeId, brief, rounds, assignments, attachments } = await bodyJson(req);
       const { backend, live } = await selectBackend();
+      try {
       const result = await runRecipe({
         recipeId, brief, backend, assignments: assignments || null, attachments: attachments || [],
         requestedRounds: Math.max(1, Math.min(5, Number(rounds) || 1)),
@@ -65,6 +80,7 @@ const server = createServer(async (req, res) => {
         result.decisionId = entry.id;
       }
       return json(res, 200, result);
+      } finally { activeRuns--; }
     }
     if (url.pathname === "/api/decisions" && req.method === "GET") return json(res, 200, { entries: await log.list() });
     if (url.pathname === "/api/decisions" && req.method === "POST") {

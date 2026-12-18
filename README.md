@@ -24,7 +24,7 @@ Ricommit is universal by design — it knows nothing about any specific
 agent or helper product; hosts and helpers both connect through
 pluggable adapters (see Architecture below).
 
-**New here? Read [EXAMPLES.md](EXAMPLES.md) first** — what to say to your agent, and four worked examples in plain English.
+**New here? Read [EXAMPLES.md](EXAMPLES.md) first** — and see [AUDIT.md](AUDIT.md) for the day Ricommit red-teamed itself (three attackers, one from a rival model family) and what it fixed. — what to say to your agent, and four worked examples in plain English.
 
 ## Run it
 

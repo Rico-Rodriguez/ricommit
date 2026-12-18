@@ -119,7 +119,7 @@ export class CliBackend extends BackendInterface {
       });
       const text = stdout.trim();
       if (!text) throw new Error(`${this.driver.bin} returned no output.`);
-      return { provider: this.provider, model, effort, role, text, claims: [], tokensUsed: 0, simulated: false };
+      return { provider: this.provider, model, effort, role, text, claims: null, tokensUsed: 0, simulated: false }; // claims:null = free text, not yet parsed (disagreement view says so)
     } catch (err) {
       const detail = (err.stderr || err.stdout || err.message || "").toString().trim().slice(0, 400);
       throw new Error(`${this.label} run failed: ${detail}`);

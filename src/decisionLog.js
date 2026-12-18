@@ -1,5 +1,5 @@
 // Persistent decision log: date, brief, who recommended what, final call, outcome.
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 
@@ -18,7 +18,10 @@ export class DecisionLog {
   }
   async _save() {
     await mkdir(dirname(this.file), { recursive: true });
-    await writeFile(this.file, JSON.stringify(this.entries, null, 2));
+    // Atomic replace: a crash mid-write must not corrupt the whole log.
+    const tmp = `${this.file}.tmp-${process.pid}`;
+    await writeFile(tmp, JSON.stringify(this.entries, null, 2));
+    await rename(tmp, this.file);
   }
   async list() {
     await this._load();

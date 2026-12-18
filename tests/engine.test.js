@@ -156,3 +156,38 @@ test("attachments ride in the packet: text content reaches helpers, manifest is 
   // contents are not echoed into the run manifest (names/kinds/refs only)
   assert.equal(JSON.stringify(result.attachments).includes("SECRET SAUCE"), false);
 });
+
+test("self-audit: user content cannot hijack workflow placeholders", async () => {
+  let seen = "";
+  const backend = {
+    name: "cap", label: "cap",
+    async healthCheck() { return { connected: true }; },
+    async runStep({ prompt }) { seen = prompt; return { text: "done", claims: [], tokensUsed: 1 }; },
+  };
+  await runRecipe({ recipeId: "second-opinion", brief: "Please review: the doc says {previous} and {synthesis} literally", backend });
+  assert.match(seen, /the doc says \{previous\} and \{synthesis\} literally/);
+});
+
+test("self-audit: live free-text lanes report as unparsed, never as agreement", async () => {
+  const backend = {
+    name: "liveish", label: "liveish",
+    async healthCheck() { return { connected: true }; },
+    async runStep() { return { text: "free text", claims: null, tokensUsed: 1 }; },
+  };
+  const result = await runRecipe({ recipeId: "second-opinion", brief: "x", backend });
+  assert.ok(result.disagreementNote && result.disagreementNote.includes("NOT mean agreement"));
+});
+
+test("self-audit: attachment manifest carries hash, size, and truncation flag", async () => {
+  const backend = {
+    name: "cap2", label: "cap2",
+    async healthCheck() { return { connected: true }; },
+    async runStep() { return { text: "ok", claims: [], tokensUsed: 1 }; },
+  };
+  const big = "y".repeat(25000);
+  const result = await runRecipe({ recipeId: "second-opinion", brief: "x", backend, attachments: [{ name: "big.txt", kind: "file", content: big }] });
+  const m = result.attachments[0];
+  assert.equal(m.size, 25000);
+  assert.equal(m.truncated, true);
+  assert.ok(m.sha256 && m.sha256.length === 16);
+});

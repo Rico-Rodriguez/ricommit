@@ -88,9 +88,14 @@ export function getRecipe(id) {
 }
 
 export function fillPrompt(template, brief, outputs) {
-  let out = template.replaceAll("{brief}", brief);
+  // Order matters (self-audit fix): resolve the workflow's own placeholders
+  // against prior outputs FIRST, then insert the user's brief LAST. User
+  // content that literally contains "{previous}" or "{draft}" is data,
+  // never a substitution target.
+  let out = template;
   const ids = Object.keys(outputs);
   out = out.replaceAll("{previous}", ids.length ? outputs[ids[ids.length - 1]] : "");
   for (const [k, v] of Object.entries(outputs)) out = out.replaceAll(`{${k}}`, v);
+  out = out.replaceAll("{brief}", brief);
   return out;
 }
