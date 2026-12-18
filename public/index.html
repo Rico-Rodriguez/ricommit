@@ -7,37 +7,38 @@
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f6f4ef; color: #23201b; }
-  header { background: #23201b; color: #f6f4ef; padding: 20px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;}
-  header h1 { margin: 0; font-size: 26px; }
+  header { background: #23201b; color: #f6f4ef; padding: 18px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;}
+  header h1 { margin: 0; font-size: 24px; }
   header p { margin: 4px 0 0; opacity: .8; font-size: 14px; }
   .badge { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
   .badge.demo { background: #e8b13a; color: #23201b; }
   .badge.live { background: #3f9e63; color: #fff; }
-  nav { display:flex; gap:8px; padding: 14px 24px 0; flex-wrap:wrap;}
-  nav button { border:1px solid #d8d2c4; background:#fff; padding:8px 16px; border-radius:999px; cursor:pointer; font-size:14px;}
-  nav button.active { background:#23201b; color:#fff; }
-  main { padding: 20px 24px 48px; max-width: 980px; margin: 0 auto; }
-  .cards { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:14px; }
-  .card { background:#fff; border:1px solid #e2ddd0; border-radius:14px; padding:16px; cursor:pointer; }
-  .card.selected { border-color:#23201b; box-shadow: 0 0 0 2px #23201b inset; }
-  .card h3 { margin:0 0 6px; font-size:17px; }
-  .card p { margin:0; font-size:14px; color:#5c574c; }
-  .card .cap { margin-top:10px; font-size:12px; font-weight:600; color:#8a6d1d; }
+  main { padding: 20px 24px 48px; max-width: 860px; margin: 0 auto; }
+  h2 { font-size: 18px; margin: 26px 0 10px; }
+  h2:first-child { margin-top: 0; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { border:1px solid #d8d2c4; background:#fff; padding:10px 16px; border-radius:999px; cursor:pointer; font-size:15px;}
+  .chip.selected { background:#23201b; color:#fff; border-color:#23201b; }
+  .chip small { display:block; font-size:12px; opacity:.75; font-weight:400; }
   textarea { width:100%; min-height:110px; border:1px solid #d8d2c4; border-radius:12px; padding:12px; font-size:15px; font-family:inherit; background:#fff;}
+  .preview { font-size:14px; color:#5c574c; margin:10px 0; min-height:20px; }
+  button.primary { background:#23201b; color:#fff; border:none; padding:13px 26px; border-radius:10px; font-size:16px; cursor:pointer; width:100%; }
+  button.primary:disabled { opacity:.45; cursor:default; }
   .panel { background:#fff; border:1px solid #e2ddd0; border-radius:14px; padding:16px; margin-top:16px; }
   .panel h3 { margin-top:0; }
-  button.primary { background:#23201b; color:#fff; border:none; padding:12px 22px; border-radius:10px; font-size:15px; cursor:pointer; }
-  button.primary:disabled { opacity:.45; cursor:default; }
-  .lane { border-left:4px solid #d8d2c4; padding:8px 12px; margin:10px 0; background:#fbfaf7; border-radius:0 10px 10px 0;}
+  .lane { border-left:4px solid #d8d2c4; padding:8px 12px; margin:10px 0; background:#fbfaf7; border-radius:0 10px 10px 0; font-size:14px;}
   .lane b { text-transform: capitalize; }
   .disagree { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .disagree > div { background:#fdf3e3; border:1px solid #ecd9ac; border-radius:10px; padding:10px; font-size:14px;}
   .agree { background:#eef6ee; border:1px solid #cfe3cf; border-radius:10px; padding:10px; font-size:14px; margin:8px 0;}
-  table { width:100%; border-collapse:collapse; font-size:14px; }
-  td, th { border-bottom:1px solid #eee7d8; padding:8px 6px; text-align:left; vertical-align:top;}
-  input[type=text] { width:100%; padding:8px; border:1px solid #d8d2c4; border-radius:8px; font-family:inherit;}
+  input[type=text] { width:100%; padding:9px; border:1px solid #d8d2c4; border-radius:8px; font-family:inherit; margin-top:8px;}
+  button.save { background:#fff; border:1px solid #23201b; padding:9px 18px; border-radius:9px; cursor:pointer; margin-top:10px; font-size:14px;}
   .muted { color:#5c574c; font-size:14px; }
   .hidden { display:none; }
+  .logitem { border-bottom:1px solid #eee7d8; padding:10px 0; font-size:14px; }
+  .logitem:last-child { border-bottom:none; }
+  details { margin-top:22px; font-size:14px; }
+  details summary { cursor:pointer; font-weight:600; }
   .ok { color:#2e7d46; font-weight:600; } .no { color:#b3541e; font-weight:600; }
 </style>
 </head>
@@ -45,150 +46,113 @@
 <header>
   <div>
     <h1>Maestro</h1>
-    <p>One brief in. Your helpers work it together. One clear answer out.</p>
+    <p>Write one brief. Your helpers work it together. You get one clear answer.</p>
   </div>
-  <span id="modeBadge" class="badge demo">Checking connection…</span>
+  <span id="modeBadge" class="badge demo">Checking…</span>
 </header>
-<nav>
-  <button data-view="run" class="active">New task</button>
-  <button data-view="log">Decision log</button>
-  <button data-view="usage">Usage</button>
-  <button data-view="setup">Setup</button>
-</nav>
 <main>
-  <section id="view-run">
-    <h2>Pick a workflow</h2>
-    <div class="cards" id="recipeCards"></div>
-    <h2 style="margin-top:26px">Your brief</h2>
-    <textarea id="brief" placeholder="Describe what you need, in your own words. Example: Should I take the new job offer or stay where I am?"></textarea>
-    <div class="panel" id="estimatePanel">
-      <h3>Before you run — usage preview</h3>
-      <div id="estimateBody" class="muted">Pick a workflow and write a brief to see exactly what a run will use, and its round limit.</div>
-      <p style="margin-top:14px">
-        <label class="muted">Rounds: <input type="number" id="rounds" value="1" min="1" max="5" style="width:60px; padding:6px;"></label>
-        <button class="primary" id="runBtn" disabled>Run it</button>
-      </p>
-      <p class="muted">The round limit is hard: if you ask for more rounds than a workflow allows, Maestro stops before anything runs. No runaway loops, ever.</p>
-    </div>
-    <div class="panel hidden" id="resultPanel">
-      <h3>Result</h3>
-      <div id="laneStatus"></div>
-      <h4>The answer</h4>
-      <p id="synthesis"></p>
-      <h4>Where your helpers disagreed</h4>
-      <div id="disagreements"></div>
-      <h4>Where they agreed</h4>
-      <div id="agreements"></div>
-      <h4>Your call</h4>
-      <p class="muted">This run is already saved in your decision log. Record what you decided:</p>
-      <input type="text" id="finalCall" placeholder="Your final decision">
-      <input type="text" id="outcome" placeholder="Outcome (you can fill this in later)" style="margin-top:8px">
-      <p><button class="primary" id="saveCall">Save to decision log</button></p>
-    </div>
-  </section>
+  <h2>1 · What do you need?</h2>
+  <div class="chips" id="recipeChips"></div>
 
-  <section id="view-log" class="hidden">
-    <h2>Decision log</h2>
-    <p class="muted">Every run is saved here: the brief, who recommended what, and your final call.</p>
-    <div class="panel"><table id="logTable"><thead><tr><th>Date</th><th>Brief</th><th>Workflow</th><th>Recommendations</th><th>Your call</th><th>Outcome</th></tr></thead><tbody></tbody></table></div>
-  </section>
+  <h2>2 · Your brief</h2>
+  <textarea id="brief" placeholder="Describe it in your own words. Example: Should I take the new job offer or stay where I am?"></textarea>
+  <div class="preview" id="preview">Pick a job above and write your brief — you'll see exactly what the run will use before it starts.</div>
 
-  <section id="view-usage" class="hidden">
-    <h2>Usage &amp; limits</h2>
-    <div class="panel" id="usagePanel"><p class="muted">Run a task to see its usage here. Every workflow shows its estimate before it runs, and its hard round limit can never be exceeded.</p></div>
-  </section>
+  <button class="primary" id="runBtn" disabled>Run it</button>
 
-  <section id="view-setup" class="hidden">
-    <h2>Setup check</h2>
-    <p class="muted">Maestro only calls something ready when it has actually found and verified it on this machine.</p>
-    <div class="panel" id="setupPanel">Checking…</div>
-  </section>
+  <div class="panel hidden" id="resultPanel">
+    <h3>The answer</h3>
+    <p id="synthesis"></p>
+    <div id="laneStatus"></div>
+    <h3>Where your helpers disagreed</h3>
+    <div id="disagreements"></div>
+    <h3>Where they agreed</h3>
+    <div id="agreements"></div>
+    <h3>Your call</h3>
+    <p class="muted" style="margin:0">Already saved to your history below. Add what you decided:</p>
+    <input type="text" id="finalCall" placeholder="Your final decision">
+    <input type="text" id="outcome" placeholder="Outcome (fill in later if you want)">
+    <button class="save" id="saveCall">Save my call</button>
+    <p class="muted" id="usageLine"></p>
+  </div>
+
+  <h2>History</h2>
+  <div class="panel" id="logPanel" style="margin-top:0"><p class="muted" style="margin:0">Nothing yet. Your runs will appear here automatically.</p></div>
+
+  <details>
+    <summary>Helper connections</summary>
+    <div id="setupPanel" style="margin-top:10px">Checking…</div>
+  </details>
 </main>
 <script>
 let selected = null, lastRun = null, lastEstimate = null;
 const $ = (id) => document.getElementById(id);
 
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("nav button").forEach(x => x.classList.remove("active"));
-  b.classList.add("active");
-  ["run","log","usage","setup"].forEach(v => $("view-"+v).classList.toggle("hidden", v !== b.dataset.view));
-  if (b.dataset.view === "log") loadLog();
-  if (b.dataset.view === "setup") loadSetup();
-});
-
 async function init() {
   const health = await (await fetch("/api/health")).json();
   const badge = $("modeBadge");
   if (health.mode === "live") { badge.textContent = "Live — connected to your helpers"; badge.className = "badge live"; }
-  else { badge.textContent = "Demo mode — simulated helpers (nothing is connected yet)"; badge.className = "badge demo"; }
+  else { badge.textContent = "Demo mode — simulated helpers"; badge.className = "badge demo"; }
   const { recipes } = await (await fetch("/api/recipes")).json();
-  $("recipeCards").innerHTML = recipes.map(r =>
-    `<div class="card" data-id="${r.id}"><h3>${r.name}</h3><p>${r.tagline}</p><div class="cap">Hard limit: ${r.roundCap} round(s) · Helpers: ${[...new Set(r.steps.map(s=>s.provider))].join(", ")}</div></div>`).join("");
-  document.querySelectorAll(".card").forEach(c => c.onclick = () => {
-    document.querySelectorAll(".card").forEach(x => x.classList.remove("selected"));
+  $("recipeChips").innerHTML = recipes.map(r =>
+    `<button class="chip" data-id="${r.id}">${r.name}<small>${r.tagline}</small></button>`).join("");
+  document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+    document.querySelectorAll(".chip").forEach(x => x.classList.remove("selected"));
     c.classList.add("selected"); selected = c.dataset.id; refreshEstimate();
   });
+  loadLog(); loadSetup();
 }
 async function refreshEstimate() {
   if (!selected) return;
   const brief = $("brief").value;
   lastEstimate = await (await fetch("/api/estimate", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ recipeId: selected, brief }) })).json();
-  $("estimateBody").innerHTML =
-    `<b>${lastEstimate.recipeName}</b> · Helpers: ${lastEstimate.lanesUsed.join(", ")}<br>` +
-    lastEstimate.steps.map(s => `• ${s.role} (${s.provider}) — about ${s.estTokens.toLocaleString()} units of usage`).join("<br>") +
-    `<br><b>Per round:</b> about ${lastEstimate.perRoundTokens.toLocaleString()} · <b>Absolute maximum (all ${lastEstimate.roundCap} rounds):</b> ${lastEstimate.maxTokens.toLocaleString()}<br><span class="muted">${lastEstimate.note}</span>`;
+  $("preview").textContent = `${lastEstimate.recipeName}: about ${lastEstimate.perRoundTokens.toLocaleString()} units of usage, hard limit ${lastEstimate.roundCap} round(s), never more than ${lastEstimate.maxTokens.toLocaleString()}. Runs use your signed-in helpers — no per-run bill.`;
   $("runBtn").disabled = !brief.trim();
-  renderUsage();
 }
 $("brief").addEventListener("input", refreshEstimate);
 
 $("runBtn").onclick = async () => {
   $("runBtn").disabled = true; $("runBtn").textContent = "Working…";
   const res = await fetch("/api/run", { method:"POST", headers:{"content-type":"application/json"},
-    body: JSON.stringify({ recipeId: selected, brief: $("brief").value, rounds: Number($("rounds").value || 1) }) });
+    body: JSON.stringify({ recipeId: selected, brief: $("brief").value, rounds: 1 }) });
   const run = await res.json();
   $("runBtn").disabled = false; $("runBtn").textContent = "Run it";
   $("resultPanel").classList.remove("hidden");
   if (run.status === "capped") {
-    $("laneStatus").innerHTML = ""; $("synthesis").textContent = run.message;
+    $("synthesis").textContent = run.message; $("laneStatus").innerHTML = "";
     $("disagreements").innerHTML = ""; $("agreements").innerHTML = ""; lastRun = null; return;
   }
   lastRun = run;
-  $("laneStatus").innerHTML = run.lanes.map(l =>
-    `<div class="lane"><b>${l.provider}</b> · ${l.role} · Round ${l.round} · ${l.simulated ? "simulated" : "live"}<br><span class="muted">${l.text}</span></div>`).join("");
   $("synthesis").textContent = run.synthesis;
+  $("laneStatus").innerHTML = run.lanes.map(l =>
+    `<div class="lane"><b>${l.provider}</b> · ${l.role} · ${l.simulated ? "simulated" : "live"}<br><span class="muted">${l.text}</span></div>`).join("");
   $("disagreements").innerHTML = run.disagreements.length ? run.disagreements.map(d =>
     `<p><b>${d.topic}</b></p><div class="disagree">${d.positions.map(p => `<div><b>${p.provider}</b> (${p.role})<br>${p.stance}<br><span class="muted">${p.detail}</span></div>`).join("")}</div>`).join("")
     : "<p class='muted'>No disagreements — your helpers lined up on everything.</p>";
   $("agreements").innerHTML = run.agreements.length ? run.agreements.map(a =>
     `<div class="agree"><b>${a.topic}:</b> ${a.stance} <span class="muted">(${a.providers.join(" + ")})</span></div>`).join("") : "<p class='muted'>None recorded.</p>";
-  renderUsage();
+  $("usageLine").textContent = `This run used ${run.tokensUsed.toLocaleString()} units (estimated about ${run.estimate.perRoundTokens.toLocaleString()}).`;
+  $("resultPanel").scrollIntoView({ behavior: "smooth" });
+  loadLog();
 };
-function renderUsage() {
-  if (!lastEstimate) return;
-  $("usagePanel").innerHTML =
-    `<p><b>${lastEstimate.recipeName}</b></p>
-     <p>Estimated per round: about ${lastEstimate.perRoundTokens.toLocaleString()} units · Hard round limit: ${lastEstimate.roundCap} · Absolute maximum: ${lastEstimate.maxTokens.toLocaleString()} units</p>` +
-    (lastRun ? `<p>Last run actually used: ${lastRun.tokensUsed.toLocaleString()} units over ${lastRun.roundsRun} round(s) (${lastRun.mode} mode).</p>` : `<p class="muted">No runs yet this session.</p>`);
-}
 $("saveCall").onclick = async () => {
   if (!lastRun?.decisionId) return;
   await fetch("/api/decisions", { method:"POST", headers:{"content-type":"application/json"},
     body: JSON.stringify({ id: lastRun.decisionId, finalCall: $("finalCall").value, outcome: $("outcome").value }) });
-  $("saveCall").textContent = "Saved ✓";
+  $("saveCall").textContent = "Saved ✓"; loadLog();
 };
 async function loadLog() {
   const { entries } = await (await fetch("/api/decisions")).json();
-  document.querySelector("#logTable tbody").innerHTML = entries.map(e =>
-    `<tr><td>${new Date(e.date).toLocaleString()}</td><td>${e.brief}</td><td>${e.recipeName}</td><td>${e.recommendations.map(r => `<b>${r.provider}</b> (${r.role}): ${r.summary}`).join("<br>")}</td><td>${e.finalCall || "—"}</td><td>${e.outcome || "—"}</td></tr>`).join("") || "<tr><td colspan='6' class='muted'>No runs yet.</td></tr>";
+  if (!entries.length) return;
+  $("logPanel").innerHTML = entries.map(e =>
+    `<div class="logitem"><b>${e.recipeName}</b> · ${new Date(e.date).toLocaleString()}<br>${e.brief}<br><span class="muted">${e.recommendations.map(r => `<b>${r.provider}</b>: ${r.summary}`).join(" · ")}</span><br>Your call: ${e.finalCall || "—"} · Outcome: ${e.outcome || "—"}</div>`).join("");
 }
 async function loadSetup() {
   const s = await (await fetch("/api/setup")).json();
   $("setupPanel").innerHTML =
-    `<p><b>Connection</b>: ${s.connection.connected ? '<span class="ok">Verified</span>' : '<span class="no">Not verified</span>'}<br><span class="muted">${s.connection.reason || ""}</span></p>` +
-    s.helpers.map(h => `<p><b>${h.name}</b>: ${h.found ? '<span class="ok">Found</span>' : '<span class="no">Not found yet</span>'} · Sign-in: ${h.signIn}</p>`).join("") +
-    (s.nextSteps.length ? `<h4>Next steps</h4>${s.nextSteps.map(n => `<p>• ${n}</p>`).join("")}` : `<p class="ok">Everything is ready.</p>`) +
-    (s.backends ? `<h4>Ways Maestro can run your helpers</h4>` + s.backends.map(b => `<p><b>${b.label}</b>: ${b.health.connected ? '<span class="ok">Connected &amp; verified</span>' : '<span class="no">Not connected</span>'}<br><span class="muted">${b.health.reason || "Verified."}</span></p>`).join("") : "");
+    `<p>Connection: ${s.connection.connected ? '<span class="ok">Verified</span>' : '<span class="no">Not verified — demo mode</span>'}<br><span class="muted">${s.connection.reason || ""}</span></p>` +
+    (s.backends ? s.backends.map(b => `<p><b>${b.label}</b>: ${b.health.connected ? '<span class="ok">Connected &amp; verified</span>' : '<span class="no">Not connected</span>'} <span class="muted">${b.health.reason || ""}</span></p>`).join("") : "") +
+    (s.nextSteps.length ? s.nextSteps.map(n => `<p>• ${n}</p>`).join("") : "");
 }
 init();
 </script>
