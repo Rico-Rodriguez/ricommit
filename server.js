@@ -1,4 +1,4 @@
-// Maestro server — zero dependencies, Node built-ins only.
+// Ricommit server — zero dependencies, Node built-ins only.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
@@ -80,4 +80,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`Maestro running at http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Ricommit running at http://localhost:${PORT}`));

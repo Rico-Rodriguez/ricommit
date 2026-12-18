@@ -1,12 +1,12 @@
-# Maestro
+# Ricommit
 
 One brief in. Your helpers work it together. One clear answer out.
 
-Maestro is a tool FOR personal AI agents — Muse, Dots, Grok, Gemini
+Ricommit is a tool FOR personal AI agents — Muse, Dots, Grok, Gemini
 agents, and their peers. It is not another app for users to learn.
 
 The user just talks to the agent they already have ("get me a second
-opinion on this", "red-team my plan"). Maestro is the machinery their
+opinion on this", "red-team my plan"). Ricommit is the machinery their
 agent uses to do that properly: proven workflows, swappable duties
 (one helper drafts, another critiques, a third synthesizes), hard round
 caps so agents never loop each other forever, a disagreement view, and
@@ -20,14 +20,14 @@ subscriptions, helper programs the user already signed into, or
 agent-to-agent liaison (one agent asking another). If a route would
 require the user to paste an API key, that route does not ship.
 
-Maestro is universal by design — it knows nothing about any specific
+Ricommit is universal by design — it knows nothing about any specific
 agent or helper product; hosts and helpers both connect through
 pluggable adapters (see Architecture below).
 
 ## Run it
 
 ```bash
-cd ~/workspace/maestro
+cd ~/workspace/ricommit
 npm start            # http://localhost:4173
 npm test             # engine / quota / disagreement tests
 ```
@@ -55,12 +55,12 @@ No dependencies to install — Node 20+ built-ins only.
   Claude / Gemini / Codex programs on the machine and only marks a sign-in
   "verified" after a real backend health check passes.
 
-## Who hosts Maestro, who helps
+## Who hosts Ricommit, who helps
 
 - **Hosts** are personal agents — Muse first, but equally Dots, Grok,
   a Gemini agent, or any agent that can follow a workflow and talk to
   other helpers. The host is the front door; the user never opens
-  Maestro directly in normal use. (The web screen in `public/` is a
+  Ricommit directly in normal use. (The web screen in `public/` is a
   demo window into the machinery, not the product's front door.)
 - **Helpers** are whoever does the duties inside a workflow. In the UI
   they are named by duty first — the drafter, the critic, the
@@ -90,7 +90,7 @@ that shares no code with any real helper.
 
 ## Live vs simulated
 
-In this sandbox no helper is signed in, so Maestro
+In this sandbox no helper is signed in, so Ricommit
 runs in **clearly labeled demo mode**: simulated helpers with genuinely
 different points of view, so the full flow — brief → usage preview → lanes →
 synthesis → disagreements → decision log — works end to end. The UI badge

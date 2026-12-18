@@ -19,7 +19,7 @@ export async function selectBackend() {
   return { backend: sim, health: await sim.healthCheck(), live: false };
 }
 
-/** Health of every backend Maestro knows about, for the setup view. */
+/** Health of every backend Ricommit knows about, for the setup view. */
 export async function backendReport() {
   const report = [];
   for (const p of ["codex", "claude", "gemini"]) {

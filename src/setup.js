@@ -30,7 +30,7 @@ export async function detectSetup(backend) {
     mode: health.connected ? "live" : "simulated",
     setupComplete: health.connected && helpers.some((h) => h.found),
     nextSteps: [
-      ...helpers.filter((h) => !h.found).map((h) => `Install and sign in to ${h.name} — Maestro detected it is not on this machine yet.`),
+      ...helpers.filter((h) => !h.found).map((h) => `Install and sign in to ${h.name} — Ricommit detected it is not on this machine yet.`),
       ...(health.connected ? [] : ["Sign in to one helper on this machine (or connect a liaison agent) so lanes can be verified before any run claims to be live."]),
     ],
   };
