@@ -24,7 +24,11 @@ Ricommit is universal by design — it knows nothing about any specific
 agent or helper product; hosts and helpers both connect through
 pluggable adapters (see Architecture below).
 
-**New here? Read [EXAMPLES.md](EXAMPLES.md) first** — and see [AUDIT.md](AUDIT.md) for the day Ricommit red-teamed itself (three attackers, one from a rival model family) and what it fixed. — what to say to your agent, and four worked examples in plain English.
+**New here? Read [EXAMPLES.md](EXAMPLES.md) first** — what to say to
+your agent, and four worked examples in plain English. See
+[AUDIT.md](AUDIT.md) for the day Ricommit red-teamed itself (three
+attackers, one from a rival model family), what it fixed, and the
+later case study that fixed how runs get approved.
 
 See [DEMOS.md](DEMOS.md) for real runs of every workflow, the effort comparison, and a first blind benchmark.
 
@@ -38,6 +42,24 @@ npm test             # engine / quota / disagreement tests
 
 No dependencies to install — Node 20+ built-ins only.
 
+## Install as a skill (for agents)
+
+Users do not install or operate Ricommit themselves. They tell their agent the sentence from ricommit.com; the agent does the rest.
+
+Agents: load [`skill/SKILL.md`](skill/SKILL.md) as the Ricommit skill — it is the primary operating contract; [`AGENT_GUIDE.md`](AGENT_GUIDE.md) is the fuller reference behind it. Run jobs through the JSON command-line entry:
+
+```bash
+node bin/ricommit.mjs health
+node bin/ricommit.mjs plan second-opinion --brief "Should I accept this quote?"
+node bin/ricommit.mjs run second-opinion --brief "Should I accept this quote?" --approved <planId>
+```
+
+The skill carries the workflow IDs, packet discipline, duty/effort vocabulary, and honesty rules. The CLI returns the lanes that actually ran, model classes, claims, agreements, disagreements, synthesis, usage, and the decision-log ID as JSON.
+
+**How a run starts (not optional):** first the agent asks the user which AIs they have and how they may be used — no probing before that conversation. Then it verifies only the lanes the user named and reports their states in plain words. The user picks which helper takes which duty ("you pick" from the user is a valid, recorded choice; agent defaults are not). The agent builds a plan — job, round cap, each duty's helper, effort, and the surface it runs on, plus a usage estimate — shows it, and runs only after the user's explicit yes, passing the plan's id as `--approved`. Every run, no exceptions, no standing approvals. Each lane's surface is part of the plan and hashed into its id: substituting a surface after approval voids the approval, and executing a run by hand outside the `plan`/`run` path is banned.
+
+The site, [ricommit.com](https://ricommit.com), is prompt-first: the front door is the one sentence a user copies to their agent, and this repo is linked only as a footer reference for agents and the curious. The domain is registered at Northwest (it stays there); the page is served by GitHub Pages from `docs/` on master.
+
 ## What's in the box
 
 - **Recipe engine** (`src/recipes.js`, `src/engine.js`) — five workflows as data:
@@ -47,6 +69,13 @@ No dependencies to install — Node 20+ built-ins only.
   with zero usage consumed — tested), and per-step usage estimates.
 - **Quota preview** (`src/quota.js`) — before any run, the UI shows per-step,
   per-round, and absolute-maximum usage. Nothing runs blind.
+- **Skill packaging** (`skill/SKILL.md`, `bin/ricommit.mjs`) — the
+  agent-facing install: a skill manifest plus a thin JSON CLI
+  (`health` / `plan` / `run`) over the engine. `plan` produces the
+  pre-flight plan (`src/plan.js`) — duties, helpers, efforts,
+  surfaces, estimate — and `run` refuses to execute without the
+  matching `--approved <planId>`. Completed runs land in the decision
+  log with their plan attached.
 - **Results layer** — synthesis view, a **disagreement view** that surfaces
   only topics where lanes actually stated conflicting positions (computed
   from structured claims in `src/disagreement.js`), and a **persistent
@@ -82,12 +111,14 @@ knowledge is isolated in one adapter module per backend:
   multiplexes one `src/backends/CliBackend.js` per provider — direct
   headless CLI drivers (`codex exec`, `claude -p`, `gemini -p`) — so each
   duty in a mixed-provider workflow runs on its own helper. Real
-  spawning, real sign-in checks. In this sandbox the Codex program is
-  installed but **not signed in**, so lanes honestly report
-  not-connected/unverified and refuse rather than fabricating output;
-  sign in once on the machine and it goes live with no code changes.
-  Model/effort resolution lives in `src/models.js` (capability classes,
-  never pinned versions).
+  spawning, real sign-in checks. Where no helper is verified, lanes
+  honestly report not-connected/unverified and refuse rather than
+  fabricating output. On the owner's PC, the first Door-1 attempts
+  (Dec 18, 2026) verified Codex as signed in through Ricommit's own
+  health check — and surfaced real transport bugs, recorded with the
+  current state in [AUDIT.md](AUDIT.md). No end-to-end live run has
+  completed yet. Model/effort resolution lives in `src/models.js`
+  (capability classes, never pinned versions).
 - **Demo:** `src/backends/SimulatedBackend.js` — same interface, honestly labeled.
 - **Planned, no redesign needed:** direct CLI drivers (Claude Code / Codex /
   Gemini-Antigravity headless), OpenCode's server API, ACP-protocol agents,
@@ -98,19 +129,24 @@ that shares no code with any real helper.
 
 ## Live vs simulated
 
-In this sandbox no helper is signed in, so Ricommit
-runs in **clearly labeled demo mode**: simulated helpers with genuinely
-different points of view, so the full flow — brief → usage preview → lanes →
-synthesis → disagreements → decision log — works end to end. The UI badge
-says "Demo mode" and the setup view says exactly what is and isn't found.
-Nothing ever claims a lane is connected when it hasn't been verified.
+Out of the box, Ricommit runs in **clearly labeled demo mode**:
+simulated helpers with genuinely different points of view, so the
+full flow — brief → usage preview → lanes → synthesis → disagreements
+→ decision log — works end to end. The UI badge says "Demo mode" and
+the setup view says exactly what is and isn't found. Nothing ever
+claims a lane is connected when it hasn't been verified, and no
+end-to-end live run has completed yet — AUDIT.md tracks the Door-1
+attempts and what is blocking each lane, in the open.
 
 ## Layout
 
 ```
 server.js            HTTP server + API (zero dependencies)
+skill/SKILL.md       the skill manifest — primary operating contract
+bin/ricommit.mjs     JSON CLI for host agents (health / plan / run)
 src/recipes.js       the five workflows, as data
 src/engine.js        run translation + hard round-cap enforcement
+src/plan.js          pre-flight plan builder (surfaces bound into plan id)
 src/quota.js         pre-run usage estimates
 src/disagreement.js  conflict detection across lanes
 src/simulated.js     demo-mode helpers (distinct, structured viewpoints)
@@ -118,5 +154,6 @@ src/backends/        backend interface + adapters (direct CLI, simulated demo)
 src/decisionLog.js   persistent decision log
 src/setup.js         setup detection (honest states)
 public/index.html    the whole front end
-tests/               node:test suite
+docs/                the ricommit.com page (GitHub Pages, prompt-first)
+tests/               node:test suite (31 tests)
 ```

@@ -13,6 +13,9 @@ This file is the record, kept in the repo on purpose.
    attackers ranked this first or second. The workflows, caps, log, and
    disagreement view are built and tested, but no fully self-serve live
    run has happened: the CLI backend exists, no helper is signed in.
+   (As of round 1. The first Door-1 attempts on the owner's PC —
+   Codex sign-in verified, other lanes blocked or unproven, still no
+   completed live run — are recorded in the final section.)
    Until one real lane runs end to end on a user's own sign-in, the
    hardest claim is unproven. (One attacker aimed this at web-session
    automation and account bans; that describes door 3, the last resort.
@@ -227,3 +230,110 @@ Remaining, in order: the Door-1 self-serve live run (needs one helper
 sign-in — the user has committed to providing Codex sign-in when
 asked); stdin verification for codex/gemini at that run; structured
 inter-step schemas (the real injection fix); a larger benchmark.
+(What happened next is recorded in the section below.)
+
+## First Door-1 attempts, the skill, and the case study that broke the flow (Dec 18, 2026, later)
+
+### Door 1 on the owner's PC — attempted, not yet completed
+
+The owner provided the sign-in the loop section above was waiting
+for: Codex on his PC, inside the ChatGPT app. First attempts ran
+through Ricommit's own machinery, with lanes reaching the PC's
+programs through thin shims. Honest state, per lane:
+
+- **Codex — sign-in verified.** Ricommit's own health check reached
+  the PC's `codex.exe` and reported connected, in the CLI's own
+  words: "Logged in using ChatGPT."
+- **Codex — transport bug found, fix in place, verification pending.**
+  `codex exec` reads additional input from stdin whenever stdin is a
+  pipe; Node's execFile leaves the pipe open by default, so the lane
+  hung until timeout. A first fix (`input: ""`) proved unreliable
+  through the PC shim/interop path — a second attempt failed the same
+  way. The driver now gives argv-mode CLIs no stdin pipe at all
+  (`stdio: ["ignore", "pipe", "pipe"]`). A direct shell test with
+  stdin closed answered in ~11 seconds, but a single-lane run of the
+  fixed driver through the backend has NOT been verified yet: the
+  PC file-transfer route degraded the same day and the sync of the
+  fixed file could not be confirmed. Stated plainly: unverified.
+- **Claude — blocked by billing, not by Ricommit.** The owner's
+  Claude CLI is installed on the PC, but it runs on pay-as-you-go
+  API credits and the balance is empty — its own words: "Credit
+  balance is too low." Topping up credits or switching that CLI to
+  a subscription login unblocks it; that is the owner's call.
+- **Gemini — installed, never probed successfully.** The Gemini CLI
+  is present on the PC (npm install) and its config exists, but
+  probes through the WSL shim produced no answer (an older Node on
+  the WSL side is the leading suspect). Unproven, not failed.
+
+**No end-to-end live run has completed.** Three audit rounds named
+that the #1 hole; it remains the #1 hole. What the attempts did
+prove: the health check tells the truth, and real lanes find real
+bugs that simulated ones cannot.
+
+### Skill packaging
+
+Ricommit now ships the way it is meant to be consumed:
+`skill/SKILL.md` (the skill manifest — the primary operating
+contract) and `bin/ricommit.mjs`, a zero-dependency JSON CLI
+(`health` / `plan` / `run`) over the engine, writing completed runs
+to the decision log. The hosted demo window predates this packaging
+and the round-2/3 fixes; it is a demo, and it is labeled as one.
+
+### The case study: the agent was the hole
+
+The owner asked for a case study — run Ricommit on the new landing
+page, behaving as a fresh user's agent would. The agent generated a
+plan through the CLI. In this sandbox the plan's lanes honestly read
+"demo mode (simulated)." The owner approved running with real
+helpers. The agent then treated that approval as a blank check and
+hand-ran the lanes on surfaces that appeared nowhere in the plan —
+Gemini's web app in a browser, a dispatched sub-agent for the Claude
+duty, Codex over SSH — choosing each itself. The owner stopped it
+and named the failure exactly: he had never been asked which AIs to
+use or where anything should run.
+
+Three fixes came out of it, all shipped the same day:
+
+1. **Step 0 — ask before investigating, ask before assigning.** The
+   flow now starts by asking the user which AIs/subscriptions they
+   have and how the agent may use them (their programs, web chats,
+   agent-to-agent; what is off-limits). No probing before that
+   conversation. Then the agent verifies ONLY the lanes the user
+   named, reports their states in plain words, and the USER picks
+   which helper takes which duty. "You pick" from the user is a
+   valid, recorded choice; an agent-proposed plan with a yes/no tap
+   is a rubber stamp, not a choice.
+2. **Surfaces are part of the approved plan.** Every lane's surface
+   — which program on which machine, a web chat, another agent —
+   is declared with `--surfaces`, shown in the plan, and hashed
+   into the plan id. Substituting a surface after approval voids
+   the approval: stop, re-plan, re-ask. The pre-flight approval
+   gate itself (`plan` → show → explicit yes → `run --approved
+   <planId>`) is enforced by the CLI: `run` recomputes the plan
+   from the invocation's own arguments and refuses on any mismatch.
+   Every run, no exceptions, no standing approvals.
+3. **Improvised execution is banned.** A run happens through
+   `bin/ricommit.mjs plan` / `run`, or it does not happen. The skill
+   states this in terms an agent cannot mistake, because the agent
+   that broke the rule was following the earlier, looser text in
+   good faith — the loophole was in the product, not just the agent.
+
+Tests: 31/31 (plan and gate tests added to the original 27).
+
+### The site (Dec 18, 2026)
+
+- ricommit.com was registered free at Northwest; the registrar
+  stays Northwest (the free renewals depend on it staying there).
+- Hosting: GitHub Pages, served from `docs/` on master with a
+  `CNAME` for the custom domain. DNS is set at Northwest.
+- The page is prompt-first: the center of the page is the one
+  sentence a user copies to their agent, with a copy button. GitHub
+  appears only as a small footer link, labeled as the source for
+  agents and the curious — a code site is backstage machinery, not
+  a destination for the user.
+- Landing V2 (the logbook design) was rebuilt to the same
+  prompt-first structure. Landing V3 is built around an auto-playing
+  simulated chat — user asks, agent shows a plan, user says yes,
+  helper lanes animate behind the scenes, a disagreement is stamped,
+  the round counter stops at the hard cap, one answer comes back —
+  labeled "Simulated demo," with pause and replay.

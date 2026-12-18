@@ -135,7 +135,15 @@ export class CliBackend extends BackendInterface {
         timeout: this.timeoutMs,
         maxBuffer: 4 * 1024 * 1024,
         shell: false,
-        ...(this.driver.viaStdin ? { input: fullPrompt } : {}),
+        // Live-run fix (Dec 18, first Door-1 run): argv-mode drivers must
+        // get stdin CLOSED. codex exec reads additional input from stdin
+        // whenever it is a pipe, and Node's default leaves the pipe open —
+        // the lane hung until timeout. `input: ""` proved unreliable
+        // through the PC's shim/interop path (second live attempt failed
+        // identically), so argv drivers get stdio "ignore" for stdin —
+        // no pipe exists at all. Verified approach: direct shell test
+        // with stdin closed answered in ~11s.
+        ...(this.driver.viaStdin ? { input: fullPrompt } : { stdio: ["ignore", "pipe", "pipe"] }),
         ...(this.cwd ? { cwd: this.cwd } : {}),
       });
       const raw = stdout.trim();

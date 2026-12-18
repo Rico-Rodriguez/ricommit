@@ -6,6 +6,13 @@ real, and same-family runs are labeled as such. Full lane texts live in
 the run records linked from each section (kept with the project; ask
 the repo maintainer if a link is stale).
 
+Note on method: these runs were orchestrated by the host agent
+through the doors named, before the skill packaging
+(`skill/SKILL.md`, `bin/ricommit.mjs`) and the plan/approval gate
+existed. They demonstrate the workflows. Runs today go through the
+Step 0 → plan → approval flow the skill mandates (see AUDIT.md's
+case-study section for why that gate exists).
+
 ## The workflows, live
 
 ### 1. Draft → Critique → Revise — a cover letter
