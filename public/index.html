@@ -46,7 +46,7 @@
 <header>
   <div>
     <h1>Maestro</h1>
-    <p>Write one brief. Your helpers work it together. You get one clear answer.</p>
+    <p>Your agent's tool for a second brain: write one brief, helpers work it together, you get one clear answer. No setup, no keys — it runs through the agent you already talk to.</p>
   </div>
   <span id="modeBadge" class="badge demo">Checking…</span>
 </header>
@@ -106,7 +106,7 @@ async function refreshEstimate() {
   if (!selected) return;
   const brief = $("brief").value;
   lastEstimate = await (await fetch("/api/estimate", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ recipeId: selected, brief }) })).json();
-  $("preview").textContent = `${lastEstimate.recipeName}: about ${lastEstimate.perRoundTokens.toLocaleString()} units of usage, hard limit ${lastEstimate.roundCap} round(s), never more than ${lastEstimate.maxTokens.toLocaleString()}. Runs use your signed-in helpers — no per-run bill.`;
+  $("preview").textContent = `${lastEstimate.recipeName}: about ${lastEstimate.perRoundTokens.toLocaleString()} units of usage, hard limit ${lastEstimate.roundCap} round(s), never more than ${lastEstimate.maxTokens.toLocaleString()}. Runs use helpers your agent is already signed into — no per-run bill, no keys to paste.`;
   $("runBtn").disabled = !brief.trim();
 }
 $("brief").addEventListener("input", refreshEstimate);
@@ -125,7 +125,7 @@ $("runBtn").onclick = async () => {
   lastRun = run;
   $("synthesis").textContent = run.synthesis;
   $("laneStatus").innerHTML = run.lanes.map(l =>
-    `<div class="lane"><b>${l.provider}</b> · ${l.role} · ${l.simulated ? "simulated" : "live"}<br><span class="muted">${l.text}</span></div>`).join("");
+    `<div class="lane"><b>${l.role}</b> · handled by ${l.provider}${l.simulated ? " · simulated" : ""}<br><span class="muted">${l.text}</span></div>`).join("");
   $("disagreements").innerHTML = run.disagreements.length ? run.disagreements.map(d =>
     `<p><b>${d.topic}</b></p><div class="disagree">${d.positions.map(p => `<div><b>${p.provider}</b> (${p.role})<br>${p.stance}<br><span class="muted">${p.detail}</span></div>`).join("")}</div>`).join("")
     : "<p class='muted'>No disagreements — your helpers lined up on everything.</p>";
