@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RECIPES, getRecipe } from "./src/recipes.js";
-import { modelFor } from "./src/models.js";
+import { modelFor, classLabel } from "./src/models.js";
 import { estimateRun } from "./src/quota.js";
 import { runRecipe } from "./src/engine.js";
 import { DecisionLog } from "./src/decisionLog.js";
@@ -29,7 +29,7 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   try {
     if (url.pathname === "/api/recipes") {
-      const enriched = RECIPES.map((r) => ({ ...r, steps: r.steps.map((st) => ({ ...st, effort: st.effort || "balanced", model: modelFor(st.provider, st.effort || "balanced") })) }));
+      const enriched = RECIPES.map((r) => ({ ...r, steps: r.steps.map((st) => ({ ...st, effort: st.effort || "balanced", model: classLabel(st.provider, st.effort || "balanced") })) }));
       return json(res, 200, { recipes: enriched });
     }
     if (url.pathname === "/api/health") {

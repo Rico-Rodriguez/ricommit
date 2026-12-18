@@ -75,14 +75,25 @@ engine, caps, results, and log are backend-agnostic by design.
 ## Models and effort — who thinks how hard
 
 Every duty runs at an EFFORT level, in plain words: **quick**, **balanced**,
-or **deep**. Effort resolves to a concrete model per helper through one
-tier map (`src/models.js`):
+or **deep**. Effort resolves to a capability CLASS per helper — never a
+pinned version, because labs ship new models weekly:
 
 | Helper | Quick | Balanced | Deep |
 |---|---|---|---|
-| Claude | claude-haiku-4-5 | claude-sonnet-4-5 | claude-opus-4-5 |
-| Gemini | gemini-2.5-flash | gemini-2.5-flash | gemini-2.5-pro |
-| Codex | gpt-5-mini | gpt-5 | gpt-5 (+ high reasoning effort) |
+| Claude | haiku class | sonnet class | opus class |
+| Gemini | flash class | flash class | pro class |
+| Codex | provider default | provider default | provider default + high reasoning |
+
+How this stays future-proof:
+- Claude is requested by vendor alias (haiku/sonnet/opus) — the CLI keeps
+  those pointed at the current generation.
+- Gemini resolves its class against a short candidate list in
+  `src/models.js` (one place to update); if a name is ever rejected, the
+  backend retries once unpinned, on the provider default, and says so.
+- Codex is never pinned at all — effort only sets its reasoning level,
+  and the model follows the account's current default.
+- The lane record stores the class requested and the concrete model
+  that actually ran, so history stays truthful as models change.
 
 Rules of thumb the defaults follow:
 - Judgment duties (critique, synthesis, red team, second-opinion checks)
@@ -90,9 +101,9 @@ Rules of thumb the defaults follow:
 - Production duties (draft, revise, research) default to **balanced**.
 - Mechanical duties (background briefs) default to **quick**.
 - Effort also scales the pre-run usage estimate (quick ~0.5x, deep ~1.8x),
-  so the preview the user sees already prices the thinking.
+  so the preview already prices the thinking.
 
-Assignments can override provider, effort, or both, per duty, per run —
-from the screen's pickers or from the user's words ("have the critic go
-deep on this one"). The lane record always shows the model and effort
-that actually ran.
+Assignments can override provider, effort, or both, per duty, per run.
+In the product there is no settings screen for this: the user talks to
+their agent, and the agent sets assignments. The demo window's pickers
+exist only to make the machinery visible.

@@ -126,8 +126,9 @@ test("effort picks the model tier, and a duty can be pushed deeper per run", asy
   const byStep = Object.fromEntries(result.lanes.map((l) => [l.stepId, l]));
   // synthesis default is deep on claude -> opus tier
   assert.equal(byStep.primary.effort, "balanced");
-  assert.equal(byStep.primary.model, "claude-sonnet-4-5");
+  assert.equal(byStep.primary.model, "sonnet");
+  assert.equal(byStep.primary.modelClass, "sonnet");
   // overridden to quick -> haiku tier
   assert.equal(byStep.synthesis.effort, "quick");
-  assert.equal(byStep.synthesis.model, "claude-haiku-4-5");
+  assert.equal(byStep.synthesis.model, "haiku");
 });

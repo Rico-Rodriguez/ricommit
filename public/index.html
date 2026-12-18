@@ -122,7 +122,7 @@ function renderAssignments() {
   $("assignBox").innerHTML = `<p class="muted" style="margin:0 0 6px"><b>Who does what</b> — the workflow's picks are filled in. Change any duty, or just leave them:</p>` +
     r.steps.map(st => `<p style="margin:4px 0; font-size:14px">${st.role}: <select data-step="${st.id}" class="assignSel" style="padding:5px; border-radius:7px; border:1px solid #d8d2c4">${HELPERS.map(h => `<option value="${h}" ${h === st.provider ? "selected" : ""}>${h[0].toUpperCase() + h.slice(1)}</option>`).join("")}</select> <select data-step="${st.id}" class="effortSel" style="padding:5px; border-radius:7px; border:1px solid #d8d2c4">${["quick", "balanced", "deep"].map(e => `<option value="${e}" ${e === (st.effort || "balanced") ? "selected" : ""}>${e === "quick" ? "Quick" : e === "deep" ? "Deep" : "Balanced"}</option>`).join("")}</select> <span class="muted modelName" data-step="${st.id}">${st.model || ""}</span></p>`).join("");
 }
-const TIERS = { claude: { quick: "claude-haiku-4-5", balanced: "claude-sonnet-4-5", deep: "claude-opus-4-5" }, gemini: { quick: "gemini-2.5-flash", balanced: "gemini-2.5-flash", deep: "gemini-2.5-pro" }, codex: { quick: "gpt-5-mini", balanced: "gpt-5", deep: "gpt-5" } };
+const TIERS = { claude: { quick: "haiku class", balanced: "sonnet class", deep: "opus class" }, gemini: { quick: "flash class", balanced: "flash class", deep: "pro class" }, codex: { quick: "provider default", balanced: "provider default", deep: "provider default" } };
 function collectAssignments() {
   const out = {};
   document.querySelectorAll(".assignSel").forEach(sel => { out[sel.dataset.step] = { provider: sel.value }; });

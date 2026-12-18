@@ -59,9 +59,13 @@ export async function runRecipe({ recipeId, brief, backend = null, requestedRoun
       const a = typeof raw === "string" ? { provider: raw } : raw;
       const provider = a.provider || step.provider;
       const effort = EFFORTS.includes(a.effort) ? a.effort : (step.effort || "balanced");
-      const model = modelFor(provider, effort);
+      const tier = modelFor(provider, effort);
+      const model = tier.model;
       const prompt = fillPrompt(step.prompt, brief, outputs);
       const result = await runner.runStep({ provider, model, effort, role: step.role, prompt, brief, step });
+      if (result.model === undefined) result.model = model;
+      if (result.effort === undefined) result.effort = effort;
+      result.modelClass = tier.class;
       result.stepId = step.id;
       result.round = round;
       lanes.push(result);

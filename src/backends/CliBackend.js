@@ -92,10 +92,24 @@ export class CliBackend extends BackendInterface {
     if (provider !== this.provider) {
       throw new Error(`The ${this.label} backend only drives ${this.provider}; it cannot run a ${provider} lane.`);
     }
+    try {
+      return await this._runOnce({ role, prompt, model, effort });
+    } catch (err) {
+      // A pinned model name can rot when a lab ships a new generation.
+      // Retry once unpinned (provider default) rather than failing the run.
+      if (model && /model|not found|invalid|unknown/i.test(String(err.message))) {
+        const out = await this._runOnce({ role, prompt, model: null, effort });
+        return { ...out, modelNote: `requested ${model} was rejected; ran on the provider default` };
+      }
+      throw err;
+    }
+  }
+
+  async _runOnce({ role, prompt, model = null, effort = null }) {
     const health = await this.healthCheck();
     if (!health.connected) throw new Error(`Cannot run lane: ${health.reason}`);
     try {
-      const { stdout } = await run(this.driver.bin, this.driver.buildArgs(prompt), {
+      const { stdout } = await run(this.driver.bin, this.driver.buildArgs(prompt, { model, effort }), {
         timeout: this.timeoutMs,
         maxBuffer: 4 * 1024 * 1024,
         // stdin closed: headless CLIs otherwise wait on stdin forever.
@@ -103,7 +117,7 @@ export class CliBackend extends BackendInterface {
       });
       const text = stdout.trim();
       if (!text) throw new Error(`${this.driver.bin} returned no output.`);
-      return { provider, role, text, claims: [], tokensUsed: 0, simulated: false };
+      return { provider: this.provider, model, effort, role, text, claims: [], tokensUsed: 0, simulated: false };
     } catch (err) {
       const detail = (err.stderr || err.stdout || err.message || "").toString().trim().slice(0, 400);
       throw new Error(`${this.label} run failed: ${detail}`);
