@@ -16,7 +16,8 @@ export class SimulatedBackend extends BackendInterface {
   async healthCheck() {
     return { connected: false, reason: "Demo mode: no live backend is connected. Results come from simulated helpers." };
   }
-  async runStep({ provider, role, prompt, brief, step }) {
-    return simulatedLaneRun({ provider, role, prompt, brief, step });
+  async runStep({ provider, role, prompt, brief, step, model = null, effort = null }) {
+    const out = simulatedLaneRun({ provider, role, prompt, brief, step });
+    return { ...out, model, effort };
   }
 }

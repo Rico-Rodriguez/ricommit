@@ -4,11 +4,13 @@
 
 export function estimateRun(recipe, brief = "") {
   const briefTokens = Math.ceil((brief || "").length / 4);
+  const EFFORT_SCALE = { quick: 0.5, balanced: 1, deep: 1.8 };
   const steps = recipe.steps.map((s) => ({
     stepId: s.id,
     role: s.role,
     provider: s.provider,
-    estTokens: s.estTokens + briefTokens,
+    effort: s.effort || "balanced",
+    estTokens: Math.round((s.estTokens + briefTokens) * (EFFORT_SCALE[s.effort] || 1)),
   }));
   const perRoundTokens = steps.reduce((a, s) => a + s.estTokens, 0);
   return {

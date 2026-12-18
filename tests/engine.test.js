@@ -116,3 +116,18 @@ test("duties are swappable: an assignment override changes who runs a step", asy
   assert.equal(byStep.second, "claude");
   assert.equal(byStep.synthesis, "claude"); // untouched duty keeps the workflow default
 });
+
+test("effort picks the model tier, and a duty can be pushed deeper per run", async () => {
+  const result = await runRecipe({
+    recipeId: "second-opinion",
+    brief: "Think hard about this one",
+    assignments: { synthesis: { effort: "quick" } },
+  });
+  const byStep = Object.fromEntries(result.lanes.map((l) => [l.stepId, l]));
+  // synthesis default is deep on claude -> opus tier
+  assert.equal(byStep.primary.effort, "balanced");
+  assert.equal(byStep.primary.model, "claude-sonnet-4-5");
+  // overridden to quick -> haiku tier
+  assert.equal(byStep.synthesis.effort, "quick");
+  assert.equal(byStep.synthesis.model, "claude-haiku-4-5");
+});

@@ -120,13 +120,22 @@ function renderAssignments() {
   if (!r) return;
   $("assignBox").classList.remove("hidden");
   $("assignBox").innerHTML = `<p class="muted" style="margin:0 0 6px"><b>Who does what</b> — the workflow's picks are filled in. Change any duty, or just leave them:</p>` +
-    r.steps.map(st => `<p style="margin:4px 0; font-size:14px">${st.role}: <select data-step="${st.id}" class="assignSel" style="padding:5px; border-radius:7px; border:1px solid #d8d2c4">${HELPERS.map(h => `<option value="${h}" ${h === st.provider ? "selected" : ""}>${h[0].toUpperCase() + h.slice(1)}</option>`).join("")}</select></p>`).join("");
+    r.steps.map(st => `<p style="margin:4px 0; font-size:14px">${st.role}: <select data-step="${st.id}" class="assignSel" style="padding:5px; border-radius:7px; border:1px solid #d8d2c4">${HELPERS.map(h => `<option value="${h}" ${h === st.provider ? "selected" : ""}>${h[0].toUpperCase() + h.slice(1)}</option>`).join("")}</select> <select data-step="${st.id}" class="effortSel" style="padding:5px; border-radius:7px; border:1px solid #d8d2c4">${["quick", "balanced", "deep"].map(e => `<option value="${e}" ${e === (st.effort || "balanced") ? "selected" : ""}>${e === "quick" ? "Quick" : e === "deep" ? "Deep" : "Balanced"}</option>`).join("")}</select> <span class="muted modelName" data-step="${st.id}">${st.model || ""}</span></p>`).join("");
 }
+const TIERS = { claude: { quick: "claude-haiku-4-5", balanced: "claude-sonnet-4-5", deep: "claude-opus-4-5" }, gemini: { quick: "gemini-2.5-flash", balanced: "gemini-2.5-flash", deep: "gemini-2.5-pro" }, codex: { quick: "gpt-5-mini", balanced: "gpt-5", deep: "gpt-5" } };
 function collectAssignments() {
   const out = {};
-  document.querySelectorAll(".assignSel").forEach(sel => out[sel.dataset.step] = sel.value);
+  document.querySelectorAll(".assignSel").forEach(sel => { out[sel.dataset.step] = { provider: sel.value }; });
+  document.querySelectorAll(".effortSel").forEach(sel => { if (out[sel.dataset.step]) out[sel.dataset.step].effort = sel.value; });
   return out;
 }
+document.addEventListener("change", (e) => {
+  if (!e.target.classList.contains("assignSel") && !e.target.classList.contains("effortSel")) return;
+  const id = e.target.dataset.step;
+  const a = collectAssignments()[id];
+  const span = document.querySelector(`.modelName[data-step="${id}"]`);
+  if (span && a) span.textContent = (TIERS[a.provider] || {})[a.effort] || "";
+});
 
 $("runBtn").onclick = async () => {
   $("runBtn").disabled = true; $("runBtn").textContent = "Working…";

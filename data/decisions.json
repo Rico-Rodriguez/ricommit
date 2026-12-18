@@ -25,5 +25,69 @@
     "disagreementCount": 4,
     "finalCall": "",
     "outcome": ""
+  },
+  {
+    "id": "1a57b121-a1e9-4aef-bd58-8749037a3607",
+    "date": "2026-12-18T18:54:41.843Z",
+    "brief": "Write my cover letter for a warehouse supervisor job. I have 6 years experience, forklift certified, led a team of 8.",
+    "recipeName": "Draft → Critique → Revise",
+    "recommendations": [
+      {
+        "provider": "claude",
+        "role": "Draft",
+        "summary": "Approach: Start small, then expand; Timeline: Phased, with checkpoints; Biggest risk: Doing too much at once; Cost: Keep early spend near zero"
+      },
+      {
+        "provider": "gemini",
+        "role": "Critique",
+        "summary": "Critique of the draft for \"Write my cover letter for a warehouse supervisor job. I have 6 years experience, forklift …\": The draft is clear but optimistic. It u"
+      },
+      {
+        "provider": "claude",
+        "role": "Revise",
+        "summary": "Approach: Start small, then expand; Timeline: Phased, with checkpoints; Biggest risk: Doing too much at once; Cost: Keep early spend near zero"
+      },
+      {
+        "provider": "codex",
+        "role": "Final polish check",
+        "summary": "Synthesis for \"Write my cover letter for a warehouse supervisor job. I have 6 years experience, forklift …\": The helpers agree on phasing the timeline with chec"
+      }
+    ],
+    "synthesis": "Synthesis for \"Write my cover letter for a warehouse supervisor job. I have 6 years experience, forklift …\": The helpers agree on phasing the timeline with checkpoints and keeping early spend near zero. They disagree on approach (start small vs. one bold version) and on the biggest risk. Recommendation: start with the smallest useful version, set one checkpoint date, and treat speed as the thing to watch — you get Claude's safety without Gemini's feared stall.",
+    "disagreementCount": 0,
+    "finalCall": "",
+    "outcome": ""
+  },
+  {
+    "id": "afbdbdd7-862c-4048-8c64-9bc3257645a3",
+    "date": "2026-12-18T19:14:53.431Z",
+    "brief": "Effort test brief",
+    "recipeName": "Draft → Critique → Revise",
+    "recommendations": [
+      {
+        "provider": "claude",
+        "role": "Draft",
+        "summary": "Approach: Start small, then expand; Timeline: Phased, with checkpoints; Biggest risk: Doing too much at once; Cost: Keep early spend near zero"
+      },
+      {
+        "provider": "claude",
+        "role": "Critique",
+        "summary": "Critique of the draft for \"Effort test brief\": The draft is clear but optimistic. It understates the timeline risk, spends its strongest point too late, and nev"
+      },
+      {
+        "provider": "claude",
+        "role": "Revise",
+        "summary": "Approach: Start small, then expand; Timeline: Phased, with checkpoints; Biggest risk: Doing too much at once; Cost: Keep early spend near zero"
+      },
+      {
+        "provider": "codex",
+        "role": "Final polish check",
+        "summary": "Synthesis for \"Effort test brief\": The helpers agree on phasing the timeline with checkpoints and keeping early spend near zero. They disagree on approach (star"
+      }
+    ],
+    "synthesis": "Synthesis for \"Effort test brief\": The helpers agree on phasing the timeline with checkpoints and keeping early spend near zero. They disagree on approach (start small vs. one bold version) and on the biggest risk. Recommendation: start with the smallest useful version, set one checkpoint date, and treat speed as the thing to watch — you get Claude's safety without Gemini's feared stall.",
+    "disagreementCount": 0,
+    "finalCall": "",
+    "outcome": ""
   }
 ]

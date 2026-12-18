@@ -71,3 +71,28 @@ Implement the backend interface (`src/backends/BackendInterface.js`):
 an honest `healthCheck()` and a `runStep({provider, role, prompt})`
 that returns the helper's text and usage. Nothing else changes — the
 engine, caps, results, and log are backend-agnostic by design.
+
+## Models and effort — who thinks how hard
+
+Every duty runs at an EFFORT level, in plain words: **quick**, **balanced**,
+or **deep**. Effort resolves to a concrete model per helper through one
+tier map (`src/models.js`):
+
+| Helper | Quick | Balanced | Deep |
+|---|---|---|---|
+| Claude | claude-haiku-4-5 | claude-sonnet-4-5 | claude-opus-4-5 |
+| Gemini | gemini-2.5-flash | gemini-2.5-flash | gemini-2.5-pro |
+| Codex | gpt-5-mini | gpt-5 | gpt-5 (+ high reasoning effort) |
+
+Rules of thumb the defaults follow:
+- Judgment duties (critique, synthesis, red team, second-opinion checks)
+  default to **deep** — that's where being wrong is expensive.
+- Production duties (draft, revise, research) default to **balanced**.
+- Mechanical duties (background briefs) default to **quick**.
+- Effort also scales the pre-run usage estimate (quick ~0.5x, deep ~1.8x),
+  so the preview the user sees already prices the thinking.
+
+Assignments can override provider, effort, or both, per duty, per run —
+from the screen's pickers or from the user's words ("have the critic go
+deep on this one"). The lane record always shows the model and effort
+that actually ran.

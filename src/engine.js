@@ -11,6 +11,7 @@
 // reports status "capped" instead of looping.
 
 import { getRecipe, fillPrompt } from "./recipes.js";
+import { modelFor, EFFORTS } from "./models.js";
 import { estimateRun } from "./quota.js";
 import { findDisagreements } from "./disagreement.js";
 import { assertBackend } from "./backends/BackendInterface.js";
@@ -54,9 +55,13 @@ export async function runRecipe({ recipeId, brief, backend = null, requestedRoun
       // Who does this duty? The workflow's default, unless the user or
       // their agent reassigned it for this run. Assignments are data —
       // the engine only cares that the named helper can be run.
-      const provider = (assignments && assignments[step.id]) || step.provider;
+      const raw = (assignments && assignments[step.id]) || {};
+      const a = typeof raw === "string" ? { provider: raw } : raw;
+      const provider = a.provider || step.provider;
+      const effort = EFFORTS.includes(a.effort) ? a.effort : (step.effort || "balanced");
+      const model = modelFor(provider, effort);
       const prompt = fillPrompt(step.prompt, brief, outputs);
-      const result = await runner.runStep({ provider, role: step.role, prompt, brief, step });
+      const result = await runner.runStep({ provider, model, effort, role: step.role, prompt, brief, step });
       result.stepId = step.id;
       result.round = round;
       lanes.push(result);

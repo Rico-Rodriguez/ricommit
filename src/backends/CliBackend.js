@@ -23,17 +23,24 @@ const DRIVERS = {
     bin: "codex",
     loginCheckArgs: ["login", "status"],
     loginOkPattern: /logged in/i,
-    buildArgs: (prompt) => ["exec", "--skip-git-repo-check", "-s", "read-only", prompt],
+    buildArgs: (prompt, { model, effort } = {}) => {
+      const args = ["exec", "--skip-git-repo-check", "-s", "read-only"];
+      if (model) args.push("-m", model);
+      const reasoning = { quick: "low", balanced: "medium", deep: "high" }[effort];
+      if (reasoning) args.push("-c", `model_reasoning_effort=${reasoning}`);
+      args.push(prompt);
+      return args;
+    },
   },
   claude: {
     bin: "claude",
     loginCheckArgs: null, // no cheap status command; binary presence only, sign-in verified on first run
-    buildArgs: (prompt) => ["-p", prompt],
+    buildArgs: (prompt, { model } = {}) => model ? ["-p", prompt, "--model", model] : ["-p", prompt],
   },
   gemini: {
     bin: "gemini",
     loginCheckArgs: null,
-    buildArgs: (prompt) => ["-p", prompt],
+    buildArgs: (prompt, { model } = {}) => model ? ["-m", model, "-p", prompt] : ["-p", prompt],
   },
 };
 
@@ -81,7 +88,7 @@ export class CliBackend extends BackendInterface {
     return { connected: true, detail: { path } };
   }
 
-  async runStep({ provider, role, prompt }) {
+  async runStep({ provider, role, prompt, model = null, effort = null }) {
     if (provider !== this.provider) {
       throw new Error(`The ${this.label} backend only drives ${this.provider}; it cannot run a ${provider} lane.`);
     }
