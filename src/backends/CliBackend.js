@@ -1,7 +1,7 @@
 // Backend #2: direct headless CLI driver.
 // Drives an agent CLI installed on the machine directly, with no
-// aggregator in between. Implements the same orchestration backend
-// interface as the T3 adapter — the engine cannot tell the difference.
+// aggregator in between. Implements the standard orchestration backend
+// interface — the engine cannot tell the difference.
 //
 // Provider drivers:
 //   codex  — `codex exec` (non-interactive mode), verified present here

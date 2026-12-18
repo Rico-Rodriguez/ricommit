@@ -185,7 +185,7 @@ async function loadLog() {
 async function loadSetup() {
   const s = await (await fetch("/api/setup")).json();
   $("setupPanel").innerHTML =
-    `<p><b>T3 Code</b> (the free app Maestro works through): ${s.t3Code.found ? '<span class="ok">Found on this machine</span>' : '<span class="no">Not found yet</span>'} · Connection: ${s.t3Code.connected ? '<span class="ok">Verified</span>' : '<span class="no">Not verified</span>'}<br><span class="muted">${s.t3Code.reason || ""}</span></p>` +
+    `<p><b>Connection</b>: ${s.connection.connected ? '<span class="ok">Verified</span>' : '<span class="no">Not verified</span>'}<br><span class="muted">${s.connection.reason || ""}</span></p>` +
     s.helpers.map(h => `<p><b>${h.name}</b>: ${h.found ? '<span class="ok">Found</span>' : '<span class="no">Not found yet</span>'} · Sign-in: ${h.signIn}</p>`).join("") +
     (s.nextSteps.length ? `<h4>Next steps</h4>${s.nextSteps.map(n => `<p>• ${n}</p>`).join("")}` : `<p class="ok">Everything is ready.</p>`) +
     (s.backends ? `<h4>Ways Maestro can run your helpers</h4>` + s.backends.map(b => `<p><b>${b.label}</b>: ${b.health.connected ? '<span class="ok">Connected &amp; verified</span>' : '<span class="no">Not connected</span>'}<br><span class="muted">${b.health.reason || "Verified."}</span></p>`).join("") : "");

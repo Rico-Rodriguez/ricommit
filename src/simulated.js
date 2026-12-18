@@ -1,4 +1,4 @@
-// Simulated lanes. Used only when no live T3 Code connection is verified.
+// Simulated lanes. Used only when no live helper connection is verified.
 // Clearly labeled everywhere in the UI. Each simulated helper has a distinct
 // point of view, expressed as structured claims, so the disagreement view is
 // computed from real differing stances — not staged text.

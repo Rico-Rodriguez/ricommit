@@ -18,18 +18,19 @@
 //       for backends that return free text only; the disagreement view
 //       then simply has nothing structured to compare for that lane.
 //
-//   name: string        — machine id, e.g. "t3-mcp", "simulated"
+//   name: string        — machine id, e.g. "cli-codex", "simulated"
 //   label: string       — human label for the UI badge
 //
 // Implemented backends:
-//   #1  T3McpBackend       — stock T3 Code via its Orchestrator MCP server
+//   #1  CliBackend         — direct headless CLI drivers (Codex / Claude / Gemini)
 //   —   SimulatedBackend   — offline demo mode (clearly labeled)
 //
 // Planned backends (same interface, no engine/UI changes needed):
-//   —   Direct CLI drivers (Claude Code / Codex / Gemini-Antigravity headless)
+//   —   Agent liaisons: an already-running personal agent (Muse, Dots, a
+//       Gemini agent, …) acting as the bridge to the user's helpers
 //   —   OpenCode server API
 //   —   ACP-protocol agents
-//   —   Other aggregators exposing a delegate-style surface
+//   —   Any other service exposing a delegate-style surface
 
 export class BackendInterface {
   constructor() {

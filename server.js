@@ -7,12 +7,11 @@ import { RECIPES, getRecipe } from "./src/recipes.js";
 import { estimateRun } from "./src/quota.js";
 import { runRecipe } from "./src/engine.js";
 import { DecisionLog } from "./src/decisionLog.js";
-import { T3McpBackend, selectBackend, backendReport } from "./src/backends/index.js";
+import { selectBackend, backendReport } from "./src/backends/index.js";
 import { detectSetup } from "./src/setup.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const log = new DecisionLog(join(root, "data", "decisions.json"));
-const t3Backend = new T3McpBackend();
 const PORT = process.env.PORT || 4173;
 
 function json(res, status, body) {
@@ -30,10 +29,10 @@ const server = createServer(async (req, res) => {
   try {
     if (url.pathname === "/api/recipes") return json(res, 200, { recipes: RECIPES });
     if (url.pathname === "/api/health") {
-      const health = await t3Backend.healthCheck();
-      return json(res, 200, { ok: true, mode: health.connected ? "live" : "simulated", t3: health });
+      const { live, health } = await selectBackend();
+      return json(res, 200, { ok: true, mode: live ? "live" : "simulated", backend: health });
     }
-    if (url.pathname === "/api/setup") { const d = await detectSetup(t3Backend); d.backends = await backendReport(); return json(res, 200, d); }
+    if (url.pathname === "/api/setup") { const { backend } = await selectBackend(); const d = await detectSetup(backend); d.backends = await backendReport(); return json(res, 200, d); }
     if (url.pathname === "/api/estimate" && req.method === "POST") {
       const { recipeId, brief } = await bodyJson(req);
       const recipe = getRecipe(recipeId);

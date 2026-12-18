@@ -2,11 +2,11 @@
 
 One brief in. Your helpers work it together. One clear answer out.
 
-Maestro is a non-coder-friendly multi-model orchestration product that sits
-**on top of a stock, unmodified T3 Code install** and drives it through T3
-Code's own Orchestrator MCP server (`apps/server/src/mcp/OrchestratorMcpService.ts`:
-capabilities, createThreads, delegateTask, taskStatus, cancelTask, listThreads,
-readThread, sendToThread, waitForThread). Maestro does not fork T3 Code.
+Maestro is a non-coder-friendly multi-model orchestration product: one brief
+in, your AI helpers talk to *each other* instead of you copy-pasting between
+them, one clear answer out. It is universal by design — Maestro knows nothing
+about any specific helper product; every helper connects through a pluggable
+backend adapter (see Architecture below).
 
 ## Run it
 
@@ -35,12 +35,9 @@ No dependencies to install — Node 20+ built-ins only.
 - **Front end** (`public/index.html`) — workflow cards, brief box, usage
   preview, run view with per-lane status, disagreement/agreement views,
   decision log, usage panel, setup view. No coding vocabulary anywhere.
-- **Setup wizard logic** (`src/setup.js`) — honestly detects T3 Code and the
+- **Setup wizard logic** (`src/setup.js`) — honestly detects the
   Claude / Gemini / Codex programs on the machine and only marks a sign-in
-  "verified" after a real T3 Code connection check passes.
-- **Live MCP path** (`src/mcpClient.js`) — set `MAESTRO_T3_MCP_URL` to a
-  running T3 Code Orchestrator MCP address and Maestro verifies it with a
-  real capabilities call, then runs lanes live via `delegate_task`.
+  "verified" after a real backend health check passes.
 
 ## Architecture: one engine, many backends
 
@@ -49,9 +46,7 @@ The recipe engine, caps, results layer, and UI depend only on an
 `healthCheck()` + `runStep({provider, role, prompt})`. All backend-specific
 knowledge is isolated in one adapter module per backend:
 
-- **Backend #1 (implemented):** `src/backends/T3McpBackend.js` — stock T3 Code
-  via its Orchestrator MCP server.
-- **Backend #2 (implemented):** `src/backends/CliBackend.js` — direct headless
+- **Backend #1 (implemented):** `src/backends/CliBackend.js` — direct headless
   CLI driver (`codex exec`, `claude -p`, `gemini -p`). Real spawning, real
   sign-in checks. In this sandbox the Codex program is installed but **not
   signed in**, so this backend honestly reports not-connected and refuses to
@@ -63,11 +58,11 @@ knowledge is isolated in one adapter module per backend:
   other aggregators. Adding one = writing one adapter file.
 
 A test proves the point: the engine runs unchanged against a fake backend
-that shares no code with T3.
+that shares no code with any real helper.
 
 ## Live vs simulated
 
-In this sandbox no T3 Code install / MCP address is available, so Maestro
+In this sandbox no helper is signed in, so Maestro
 runs in **clearly labeled demo mode**: simulated helpers with genuinely
 different points of view, so the full flow — brief → usage preview → lanes →
 synthesis → disagreements → decision log — works end to end. The UI badge
@@ -83,7 +78,7 @@ src/engine.js        run translation + hard round-cap enforcement
 src/quota.js         pre-run usage estimates
 src/disagreement.js  conflict detection across lanes
 src/simulated.js     demo-mode helpers (distinct, structured viewpoints)
-src/backends/        backend interface + adapters (T3 MCP #1, direct CLI #2, simulated demo)
+src/backends/        backend interface + adapters (direct CLI, simulated demo)
 src/decisionLog.js   persistent decision log
 src/setup.js         setup detection (honest states)
 public/index.html    the whole front end

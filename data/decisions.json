@@ -52,5 +52,32 @@
     "disagreementCount": 4,
     "finalCall": "",
     "outcome": ""
+  },
+  {
+    "id": "2fd11770-88e4-41f7-9a00-081a9db58438",
+    "date": "2026-12-18T17:39:31.586Z",
+    "brief": "Quarterly review with my manager Friday",
+    "recipeName": "Meeting Prep",
+    "recommendations": [
+      {
+        "provider": "gemini",
+        "role": "Background brief",
+        "summary": "Approach: Move fast with one bold version; Timeline: One push, short deadline; Biggest risk: Moving too slowly; Cost: Spend a little to learn a lot"
+      },
+      {
+        "provider": "claude",
+        "role": "Talking points & likely questions",
+        "summary": "Approach: Start small, then expand; Timeline: Phased, with checkpoints; Biggest risk: Doing too much at once; Cost: Keep early spend near zero"
+      },
+      {
+        "provider": "claude",
+        "role": "One-page prep sheet",
+        "summary": "Synthesis for \"Quarterly review with my manager Friday\": The helpers agree on phasing the timeline with checkpoints and keeping early spend near zero. They disa"
+      }
+    ],
+    "synthesis": "Synthesis for \"Quarterly review with my manager Friday\": The helpers agree on phasing the timeline with checkpoints and keeping early spend near zero. They disagree on approach (start small vs. one bold version) and on the biggest risk. Recommendation: start with the smallest useful version, set one checkpoint date, and treat speed as the thing to watch — you get Claude's safety without Gemini's feared stall.",
+    "disagreementCount": 4,
+    "finalCall": "",
+    "outcome": ""
   }
 ]

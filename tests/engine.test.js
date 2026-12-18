@@ -80,12 +80,8 @@ test("engine depends only on the backend interface: a custom backend works uncha
   assert.equal(result.tokensUsed, 30);
 });
 
-test("T3 backend is one adapter behind the interface, unconfigured = honestly not connected", async () => {
-  const { T3McpBackend, SimulatedBackend } = await import("../src/backends/index.js");
-  const t3 = new T3McpBackend("");
-  const health = await t3.healthCheck();
-  assert.equal(health.connected, false);
-  assert.ok(health.reason.length > 0);
+test("simulated backend is honestly never 'connected'", async () => {
+  const { SimulatedBackend } = await import("../src/backends/index.js");
   const sim = new SimulatedBackend();
   assert.equal((await sim.healthCheck()).connected, false);
   const step = await sim.runStep({ provider: "claude", role: "Test", prompt: "x", brief: "x", step: { estTokens: 5 } });

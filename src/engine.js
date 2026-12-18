@@ -3,7 +3,7 @@
 //
 // The engine depends ONLY on the orchestration backend interface
 // (src/backends/BackendInterface.js): healthCheck() + runStep().
-// It has no knowledge of T3 Code, MCP, CLIs, or any wire protocol —
+// It has no knowledge of any backend's wire protocol or sign-in flow —
 // swapping or adding a backend never touches this file.
 //
 // Round model: one full pass over the recipe's steps is one round. The
@@ -15,30 +15,15 @@ import { estimateRun } from "./quota.js";
 import { findDisagreements } from "./disagreement.js";
 import { assertBackend } from "./backends/BackendInterface.js";
 import { SimulatedBackend } from "./backends/SimulatedBackend.js";
-import { T3McpBackend } from "./backends/T3McpBackend.js";
 
 export class RoundCapError extends Error {}
 
-// Backward-compatible shim: older callers passed {mode, mcpClient}.
-// New callers pass {backend} directly.
-function resolveBackend({ backend, mode, mcpClient }) {
+function resolveBackend({ backend }) {
   if (backend) return assertBackend(backend);
-  if (mode === "live") {
-    if (mcpClient && typeof mcpClient.runStep === "function") return assertBackend(mcpClient);
-    if (mcpClient && typeof mcpClient.delegateTask === "function") {
-      // Adapt a raw MCP-shaped client to the backend interface.
-      return {
-        name: "t3-mcp", label: "T3 Code (live)",
-        healthCheck: () => mcpClient.healthCheck(),
-        runStep: async ({ provider, role, prompt }) => ({ role, ...(await mcpClient.delegateTask({ provider, prompt })) }),
-      };
-    }
-    return new T3McpBackend();
-  }
   return new SimulatedBackend();
 }
 
-export async function runRecipe({ recipeId, brief, backend = null, mode = null, mcpClient = null, requestedRounds = 1, onStep = null }) {
+export async function runRecipe({ recipeId, brief, backend = null, requestedRounds = 1, onStep = null }) {
   const recipe = getRecipe(recipeId);
   if (!recipe) throw new Error(`Unknown recipe: ${recipeId}`);
   if (!brief || !brief.trim()) throw new Error("A brief is required.");
@@ -55,7 +40,7 @@ export async function runRecipe({ recipeId, brief, backend = null, mode = null, 
     };
   }
 
-  const runner = resolveBackend({ backend, mode, mcpClient });
+  const runner = resolveBackend({ backend });
 
   const lanes = [];
   const outputs = {};
