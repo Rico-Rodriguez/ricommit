@@ -51,6 +51,12 @@ knowledge is isolated in one adapter module per backend:
 
 - **Backend #1 (implemented):** `src/backends/T3McpBackend.js` — stock T3 Code
   via its Orchestrator MCP server.
+- **Backend #2 (implemented):** `src/backends/CliBackend.js` — direct headless
+  CLI driver (`codex exec`, `claude -p`, `gemini -p`). Real spawning, real
+  sign-in checks. In this sandbox the Codex program is installed but **not
+  signed in**, so this backend honestly reports not-connected and refuses to
+  run lanes rather than fabricating output; sign in once on the machine and
+  it goes live with no code changes.
 - **Demo:** `src/backends/SimulatedBackend.js` — same interface, honestly labeled.
 - **Planned, no redesign needed:** direct CLI drivers (Claude Code / Codex /
   Gemini-Antigravity headless), OpenCode's server API, ACP-protocol agents,
@@ -77,7 +83,7 @@ src/engine.js        run translation + hard round-cap enforcement
 src/quota.js         pre-run usage estimates
 src/disagreement.js  conflict detection across lanes
 src/simulated.js     demo-mode helpers (distinct, structured viewpoints)
-src/backends/        backend interface + adapters (T3 MCP #1, simulated demo)
+src/backends/        backend interface + adapters (T3 MCP #1, direct CLI #2, simulated demo)
 src/decisionLog.js   persistent decision log
 src/setup.js         setup detection (honest states)
 public/index.html    the whole front end

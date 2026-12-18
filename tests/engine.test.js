@@ -91,3 +91,19 @@ test("T3 backend is one adapter behind the interface, unconfigured = honestly no
   const step = await sim.runStep({ provider: "claude", role: "Test", prompt: "x", brief: "x", step: { estTokens: 5 } });
   assert.equal(step.simulated, true);
 });
+
+test("second backend: direct CLI driver implements the same interface, honestly", async () => {
+  const { CliBackend } = await import("../src/backends/index.js");
+  const cli = new CliBackend("codex");
+  assert.equal(typeof cli.healthCheck, "function");
+  assert.equal(typeof cli.runStep, "function");
+  const health = await cli.healthCheck();
+  // In this sandbox codex is installed but NOT signed in, so the backend
+  // must say exactly that — never connected, never simulated success.
+  assert.equal(health.connected, false);
+  assert.match(health.reason, /not signed in|not installed/i);
+  // A lane for a provider this driver does not drive fails fast and clearly.
+  await assert.rejects(() => cli.runStep({ provider: "gemini", role: "x", prompt: "hi" }), /only drives codex/i);
+  // And a codex lane refuses to run while not signed in — no fabricated output.
+  await assert.rejects(() => cli.runStep({ provider: "codex", role: "x", prompt: "hi" }), /not signed in|not installed/i);
+});

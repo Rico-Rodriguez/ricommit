@@ -7,7 +7,7 @@ import { RECIPES, getRecipe } from "./src/recipes.js";
 import { estimateRun } from "./src/quota.js";
 import { runRecipe } from "./src/engine.js";
 import { DecisionLog } from "./src/decisionLog.js";
-import { T3McpBackend, SimulatedBackend, selectBackend } from "./src/backends/index.js";
+import { T3McpBackend, selectBackend, backendReport } from "./src/backends/index.js";
 import { detectSetup } from "./src/setup.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -33,7 +33,7 @@ const server = createServer(async (req, res) => {
       const health = await t3Backend.healthCheck();
       return json(res, 200, { ok: true, mode: health.connected ? "live" : "simulated", t3: health });
     }
-    if (url.pathname === "/api/setup") return json(res, 200, await detectSetup(t3Backend));
+    if (url.pathname === "/api/setup") { const d = await detectSetup(t3Backend); d.backends = await backendReport(); return json(res, 200, d); }
     if (url.pathname === "/api/estimate" && req.method === "POST") {
       const { recipeId, brief } = await bodyJson(req);
       const recipe = getRecipe(recipeId);
