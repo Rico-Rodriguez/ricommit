@@ -1,19 +1,44 @@
 // Recipe engine: translates a recipe + brief into lane steps, enforces the
 // hard round cap, and assembles synthesis + disagreements.
 //
-// Round model: one full pass over the recipe's steps is one round. A recipe
-// with a critique step may loop (draft→critique→revise) for extra rounds,
-// but the engine NEVER starts a round beyond recipe.roundCap — it stops
-// and reports status "capped" instead of looping.
+// The engine depends ONLY on the orchestration backend interface
+// (src/backends/BackendInterface.js): healthCheck() + runStep().
+// It has no knowledge of T3 Code, MCP, CLIs, or any wire protocol —
+// swapping or adding a backend never touches this file.
+//
+// Round model: one full pass over the recipe's steps is one round. The
+// engine NEVER starts a round beyond recipe.roundCap — it stops and
+// reports status "capped" instead of looping.
 
 import { getRecipe, fillPrompt } from "./recipes.js";
 import { estimateRun } from "./quota.js";
 import { findDisagreements } from "./disagreement.js";
-import { simulatedLaneRun } from "./simulated.js";
+import { assertBackend } from "./backends/BackendInterface.js";
+import { SimulatedBackend } from "./backends/SimulatedBackend.js";
+import { T3McpBackend } from "./backends/T3McpBackend.js";
 
 export class RoundCapError extends Error {}
 
-export async function runRecipe({ recipeId, brief, mode = "simulated", mcpClient = null, requestedRounds = 1, onStep = null }) {
+// Backward-compatible shim: older callers passed {mode, mcpClient}.
+// New callers pass {backend} directly.
+function resolveBackend({ backend, mode, mcpClient }) {
+  if (backend) return assertBackend(backend);
+  if (mode === "live") {
+    if (mcpClient && typeof mcpClient.runStep === "function") return assertBackend(mcpClient);
+    if (mcpClient && typeof mcpClient.delegateTask === "function") {
+      // Adapt a raw MCP-shaped client to the backend interface.
+      return {
+        name: "t3-mcp", label: "T3 Code (live)",
+        healthCheck: () => mcpClient.healthCheck(),
+        runStep: async ({ provider, role, prompt }) => ({ role, ...(await mcpClient.delegateTask({ provider, prompt })) }),
+      };
+    }
+    return new T3McpBackend();
+  }
+  return new SimulatedBackend();
+}
+
+export async function runRecipe({ recipeId, brief, backend = null, mode = null, mcpClient = null, requestedRounds = 1, onStep = null }) {
   const recipe = getRecipe(recipeId);
   if (!recipe) throw new Error(`Unknown recipe: ${recipeId}`);
   if (!brief || !brief.trim()) throw new Error("A brief is required.");
@@ -29,7 +54,8 @@ export async function runRecipe({ recipeId, brief, mode = "simulated", mcpClient
       tokensUsed: 0,
     };
   }
-  if (mode === "live" && !mcpClient) throw new Error("Live mode needs a T3 connection.");
+
+  const runner = resolveBackend({ backend, mode, mcpClient });
 
   const lanes = [];
   const outputs = {};
@@ -41,13 +67,7 @@ export async function runRecipe({ recipeId, brief, mode = "simulated", mcpClient
     roundsRun = round;
     for (const step of recipe.steps) {
       const prompt = fillPrompt(step.prompt, brief, outputs);
-      let result;
-      if (mode === "live") {
-        result = await mcpClient.delegateTask({ provider: step.provider, prompt });
-        result.role = step.role;
-      } else {
-        result = simulatedLaneRun({ provider: step.provider, role: step.role, prompt, brief, step });
-      }
+      const result = await runner.runStep({ provider: step.provider, role: step.role, prompt, brief, step });
       result.stepId = step.id;
       result.round = round;
       lanes.push(result);
@@ -68,7 +88,8 @@ export async function runRecipe({ recipeId, brief, mode = "simulated", mcpClient
     recipeId,
     recipeName: recipe.name,
     brief,
-    mode,
+    mode: runner.name,
+    backend: runner.name,
     roundsRun,
     roundCap: recipe.roundCap,
     lanes: lanes.map(({ claims, ...rest }) => ({ ...rest, claimCount: (claims || []).length })),

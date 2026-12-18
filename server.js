@@ -7,12 +7,12 @@ import { RECIPES, getRecipe } from "./src/recipes.js";
 import { estimateRun } from "./src/quota.js";
 import { runRecipe } from "./src/engine.js";
 import { DecisionLog } from "./src/decisionLog.js";
-import { T3McpClient } from "./src/mcpClient.js";
+import { T3McpBackend, SimulatedBackend, selectBackend } from "./src/backends/index.js";
 import { detectSetup } from "./src/setup.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const log = new DecisionLog(join(root, "data", "decisions.json"));
-const mcp = new T3McpClient();
+const t3Backend = new T3McpBackend();
 const PORT = process.env.PORT || 4173;
 
 function json(res, status, body) {
@@ -30,10 +30,10 @@ const server = createServer(async (req, res) => {
   try {
     if (url.pathname === "/api/recipes") return json(res, 200, { recipes: RECIPES });
     if (url.pathname === "/api/health") {
-      const health = await mcp.healthCheck();
+      const health = await t3Backend.healthCheck();
       return json(res, 200, { ok: true, mode: health.connected ? "live" : "simulated", t3: health });
     }
-    if (url.pathname === "/api/setup") return json(res, 200, await detectSetup(mcp));
+    if (url.pathname === "/api/setup") return json(res, 200, await detectSetup(t3Backend));
     if (url.pathname === "/api/estimate" && req.method === "POST") {
       const { recipeId, brief } = await bodyJson(req);
       const recipe = getRecipe(recipeId);
@@ -42,13 +42,12 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === "/api/run" && req.method === "POST") {
       const { recipeId, brief, rounds } = await bodyJson(req);
-      const health = await mcp.healthCheck();
-      const mode = health.connected ? "live" : "simulated";
+      const { backend, live } = await selectBackend();
       const result = await runRecipe({
-        recipeId, brief, mode,
-        mcpClient: mode === "live" ? mcp : null,
+        recipeId, brief, backend,
         requestedRounds: Math.max(1, Math.min(5, Number(rounds) || 1)),
       });
+      result.live = live;
       if (result.status === "completed") {
         const entry = await log.add({
           brief,

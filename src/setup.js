@@ -14,15 +14,15 @@ async function which(cmd) {
   }
 }
 
-export async function detectSetup(mcpClient) {
+export async function detectSetup(backend) {
   const [t3, claude, gemini, codex] = await Promise.all([
     which("t3"), which("claude"), which("gemini"), which("codex"),
   ]);
-  const health = mcpClient ? await mcpClient.healthCheck() : { connected: false, reason: "Not checked." };
+  const health = backend ? await backend.healthCheck() : { connected: false, reason: "Not checked." };
   const helpers = [
-    { id: "claude", name: "Claude", found: Boolean(claude), path: claude, signIn: health.connected ? "verified through T3 Code" : "not verified" },
-    { id: "gemini", name: "Gemini", found: Boolean(gemini), path: gemini, signIn: health.connected ? "verified through T3 Code" : "not verified" },
-    { id: "codex", name: "Codex", found: Boolean(codex), path: codex, signIn: health.connected ? "verified through T3 Code" : "not verified" },
+    { id: "claude", name: "Claude", found: Boolean(claude), path: claude, signIn: health.connected ? "verified through the connected backend" : "not verified" },
+    { id: "gemini", name: "Gemini", found: Boolean(gemini), path: gemini, signIn: health.connected ? "verified through the connected backend" : "not verified" },
+    { id: "codex", name: "Codex", found: Boolean(codex), path: codex, signIn: health.connected ? "verified through the connected backend" : "not verified" },
   ];
   return {
     t3Code: { found: Boolean(t3), path: t3, connected: health.connected, reason: health.connected ? "Connected and verified." : health.reason },

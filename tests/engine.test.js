@@ -61,3 +61,33 @@ test("disagreement detection only flags real stance conflicts", () => {
 test("empty brief is rejected", async () => {
   await assert.rejects(() => runRecipe({ recipeId: "second-opinion", brief: "  " }), /brief is required/i);
 });
+
+test("engine depends only on the backend interface: a custom backend works unchanged", async () => {
+  const calls = [];
+  const fakeBackend = {
+    name: "fake-backend",
+    label: "Fake",
+    async healthCheck() { return { connected: true }; },
+    async runStep({ provider, role }) {
+      calls.push(provider);
+      return { provider, role, text: `${provider} answered`, claims: [], tokensUsed: 10, simulated: false };
+    },
+  };
+  const result = await runRecipe({ recipeId: "second-opinion", brief: "Backend-agnostic check", backend: fakeBackend });
+  assert.equal(result.status, "completed");
+  assert.equal(result.backend, "fake-backend");
+  assert.equal(calls.length, 3);
+  assert.equal(result.tokensUsed, 30);
+});
+
+test("T3 backend is one adapter behind the interface, unconfigured = honestly not connected", async () => {
+  const { T3McpBackend, SimulatedBackend } = await import("../src/backends/index.js");
+  const t3 = new T3McpBackend("");
+  const health = await t3.healthCheck();
+  assert.equal(health.connected, false);
+  assert.ok(health.reason.length > 0);
+  const sim = new SimulatedBackend();
+  assert.equal((await sim.healthCheck()).connected, false);
+  const step = await sim.runStep({ provider: "claude", role: "Test", prompt: "x", brief: "x", step: { estTokens: 5 } });
+  assert.equal(step.simulated, true);
+});

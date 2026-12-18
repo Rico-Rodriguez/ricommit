@@ -42,6 +42,23 @@ No dependencies to install — Node 20+ built-ins only.
   running T3 Code Orchestrator MCP address and Maestro verifies it with a
   real capabilities call, then runs lanes live via `delegate_task`.
 
+## Architecture: one engine, many backends
+
+The recipe engine, caps, results layer, and UI depend only on an
+**orchestration backend interface** (`src/backends/BackendInterface.js`):
+`healthCheck()` + `runStep({provider, role, prompt})`. All backend-specific
+knowledge is isolated in one adapter module per backend:
+
+- **Backend #1 (implemented):** `src/backends/T3McpBackend.js` — stock T3 Code
+  via its Orchestrator MCP server.
+- **Demo:** `src/backends/SimulatedBackend.js` — same interface, honestly labeled.
+- **Planned, no redesign needed:** direct CLI drivers (Claude Code / Codex /
+  Gemini-Antigravity headless), OpenCode's server API, ACP-protocol agents,
+  other aggregators. Adding one = writing one adapter file.
+
+A test proves the point: the engine runs unchanged against a fake backend
+that shares no code with T3.
+
 ## Live vs simulated
 
 In this sandbox no T3 Code install / MCP address is available, so Maestro
@@ -60,7 +77,7 @@ src/engine.js        run translation + hard round-cap enforcement
 src/quota.js         pre-run usage estimates
 src/disagreement.js  conflict detection across lanes
 src/simulated.js     demo-mode helpers (distinct, structured viewpoints)
-src/mcpClient.js     live T3 Code Orchestrator MCP client
+src/backends/        backend interface + adapters (T3 MCP #1, simulated demo)
 src/decisionLog.js   persistent decision log
 src/setup.js         setup detection (honest states)
 public/index.html    the whole front end
