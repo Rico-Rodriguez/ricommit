@@ -148,3 +148,64 @@ transport-level attribution.
   orchestrated by the host agent, so they prove the *workflows*, not
   the *shipped machinery*. Only a self-serve live run through the
   routing backend closes that — it is the project's #1 task.
+
+## Round 3 — files uploaded, deepest modes (Dec 18, 2026)
+
+The user caught round 2's externals running on pasted excerpts at
+default web tiers. Round 3 uploaded the actual packs as file
+attachments and set the deepest mode each account allows:
+
+- **ChatGPT** — code pack uploaded; deepest tier on his Plus account
+  (extra-high reasoning). The only attacker that got both the files AND
+  a deep tier.
+- **Gemini** — product pack uploaded; its deep tiers are paywalled on
+  this account (upgrade dialog), so it ran on Auto, disclosed.
+- **Grok** — product pack uploaded; Heavy/Expert are paywalled
+  (SuperGrok), so it ran on Fast, disclosed. Its earlier default-tier
+  run contributed one strategic finding the others underweighted: the
+  no-keys constraint as a distribution problem — most users never have
+  signed-in helper CLIs, so demo mode risks being the equilibrium.
+
+### What ChatGPT (deep, real code) found — all fixed
+
+1. **The model fallback could be triggered by the brief itself.** The
+   narrowed regex still tested Node's execFile error message, which
+   embeds the full command line — brief included — when a CLI fails
+   silently. Fixed: classification reads the CLI's stderr/stdout only;
+   thrown errors never propagate the command line.
+2. **Character budgets do not bound argv bytes.** Multibyte content
+   could push one argument past Linux's ~128 KiB limit (E2BIG).
+   Mitigated: a byte-aware guard truncates the assembled prompt at
+   100 KB with a visible notice. The real fix remains stdin transport.
+3. **Quota was spent before predictable failures surfaced.** A bad
+   second-step assignment threw only after step one ran, and the
+   completed lanes were discarded. Fixed: full-plan preflight before
+   any lane runs; mid-run failures return a partial result (lanes,
+   usage, failed step) instead of rejecting.
+4. **Health could still lie, twice.** The router promoted "unverified"
+   to connected:true, contradicting its own detail; and the Codex
+   probe's negation missed "Not currently logged in". Fixed: connected
+   means verified (usable is a separate flag); a failed probe can
+   never certify; the negation covers the phrasing family.
+5. **Disagreement reports dropped the round** — a resolved conflict
+   looked identical to a live one — and string keys corrupted topics
+   containing "@@". Fixed: rounds and step ids are preserved, resolved
+   disagreements are marked, keys are structural.
+
+### Gemini/Grok round 3 — convergence, no new code holes
+
+Both re-ranked the known open list as the real story: no self-serve
+Door-1 live run yet (the #1 hole for the third straight round), claims
+parsing for free-text lanes, the missing benchmark, schema-constrained
+packets, argv→stdin, localhost session token, un-sandboxed
+Claude/Gemini lanes. Gemini also caught doc drift (README's
+architecture section predated the router; the guide's provenance
+sentence overclaimed) — both corrected.
+
+### The audit's own scoreboard
+
+Attackers across three rounds: same-family sub-agents (full files),
+Gemini (files; deep tier paywalled → Auto), ChatGPT (files; deep
+tier), Grok (files; deep tier paywalled → Fast). Every external
+attacker has now either had the real files or been honestly labeled
+with what it actually ran on.

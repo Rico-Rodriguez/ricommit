@@ -92,8 +92,10 @@ How this stays future-proof:
   backend retries once unpinned, on the provider default, and says so.
 - Codex is never pinned at all — effort only sets its reasoning level,
   and the model follows the account's current default.
-- The lane record stores the class requested and the concrete model
-  that actually ran, so history stays truthful as models change.
+- The lane record stores the class requested and, when the backend can
+  report it, the concrete model that ran. When a lane fell back to a
+  provider default, the record flags the class as requested, not
+  verified — history never claims a model it cannot prove.
 
 Rules of thumb the defaults follow:
 - Judgment duties (critique, synthesis, red team, second-opinion checks)

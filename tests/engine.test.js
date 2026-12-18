@@ -229,3 +229,43 @@ test("estimate reflects reassigned effort and attachments", async () => {
   const deep = estimateRun(recipe, "brief", { assignments: { draft: { effort: "deep" } }, attachments: [{ name: "f", kind: "file", content: "x".repeat(8000) }] });
   assert.ok(deep.perRoundTokens > base.perRoundTokens);
 });
+
+test("preflight rejects an unusable provider before any lane runs", async () => {
+  const { RoutingBackend } = await import("../src/backends/RoutingBackend.js");
+  let calls = 0;
+  const ok = { name: "ok", label: "ok", async healthCheck() { return { connected: true }; }, async runStep({ provider, role }) { calls++; return { provider, role, text: "t", claims: [], tokensUsed: 1, simulated: false }; } };
+  const bad = { name: "bad", label: "bad", async healthCheck() { return { connected: false, reason: "nope" }; }, async runStep() { calls++; throw new Error("should never run"); } };
+  const router = new RoutingBackend({ claude: ok, gemini: bad, codex: ok });
+  await assert.rejects(() => runRecipe({ recipeId: "second-opinion", brief: "x", backend: router }), /Preflight/);
+  assert.equal(calls, 0);
+});
+
+test("a mid-run failure returns partial lanes and usage instead of discarding them", async () => {
+  const flaky = { name: "flaky", label: "flaky", async healthCheck() { return { connected: true }; },
+    async runStep({ provider, role, step }) { if (step.id === "second") throw new Error("boom"); return { provider, role, text: "first lane", claims: [], tokensUsed: 7, simulated: false }; } };
+  const r = await runRecipe({ recipeId: "second-opinion", brief: "x", backend: flaky });
+  assert.equal(r.status, "failed");
+  assert.equal(r.partial, true);
+  assert.equal(r.lanes.length, 1);
+  assert.equal(r.tokensUsed, 7);
+  assert.equal(r.failedStepId, "second");
+});
+
+test("disagreements keep their round, mark resolution, and survive @@ topics", async () => {
+  const { findDisagreements } = await import("../src/disagreement.js");
+  const lane = (provider, stance, round, topic = "rollout@@api") => ({ provider, role: "r", stepId: "s", round, claims: [{ topic, stance, detail: "d" }] });
+  const out = findDisagreements([lane("claude", "for", 1), lane("gemini", "against", 1), lane("gemini", "for", 2), lane("claude", "for", 2)]);
+  const d = out.disagreements.find((x) => x.topic === "rollout@@api");
+  assert.ok(d, "topic preserved whole");
+  assert.equal(d.round, 1);
+  assert.equal(d.resolved, true);
+  assert.equal(d.current, false);
+});
+
+test("router health: unverified is usable, never connected", async () => {
+  const { RoutingBackend } = await import("../src/backends/RoutingBackend.js");
+  const unv = { name: "u", label: "u", async healthCheck() { return { connected: false, unverified: true }; }, async runStep() { throw new Error("x"); } };
+  const h = await new RoutingBackend({ gemini: unv }).healthCheck();
+  assert.equal(h.connected, false);
+  assert.equal(h.usable, true);
+});

@@ -18,7 +18,7 @@ export async function selectBackend() {
   for (const p of PROVIDERS) byProvider[p] = new CliBackend(p);
   const router = new RoutingBackend(byProvider);
   const health = await router.healthCheck();
-  if (health.connected) return { backend: router, health, live: true };
+  if (health.connected || health.usable) return { backend: router, health, live: true };
   const sim = new SimulatedBackend();
   return { backend: sim, health: await sim.healthCheck(), live: false };
 }

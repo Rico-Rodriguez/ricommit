@@ -76,16 +76,20 @@ export class CliBackend extends BackendInterface {
       return { connected: false, unverified: true, reason: `${this.driver.bin} is installed; its sign-in is verified on the first real run, not assumed.` };
     }
     let out = "";
+    let probeOk = true;
     try {
       const r = await run(this.driver.bin, this.driver.loginCheckArgs, { timeout: 15000 });
       out = `${r.stdout || ""}\n${r.stderr || ""}`;
     } catch (e) {
+      probeOk = false;
       out = `${e.stdout || ""}\n${e.stderr || ""}`;
-      if (!out.trim()) return { connected: false, reason: `Could not verify ${this.provider} sign-in (${String(e.message).slice(0, 80)}).` };
     }
-    // Negation FIRST — "Not logged in" contains "logged in" (round-2 fix:
-    // the success path used to match its own negation).
-    if (/not logged in/i.test(out)) return { connected: false, reason: `${this.provider} is installed but not signed in.` };
+    // Round-3 fixes: a FAILED probe can never certify a sign-in, and the
+    // negation covers phrasings like "Not currently logged in" (the
+    // round-2 regex required the exact words "not logged in").
+    const negated = /not\b[^.\n]{0,30}logged in|logged out|not authenticated|unauthenticated/i.test(out);
+    if (!probeOk) return { connected: false, reason: `${this.provider} sign-in could not be verified (probe failed${negated ? ": not signed in" : ""}).` };
+    if (negated) return { connected: false, reason: `${this.provider} is installed but not signed in.` };
     if (this.driver.loginOkPattern.test(out)) return { connected: true, detail: out.trim().slice(0, 120) };
     return { connected: false, reason: `Could not verify ${this.provider} sign-in.` };
   }
@@ -110,7 +114,11 @@ export class CliBackend extends BackendInterface {
       try { return await this._runOnce({ model: m, effort: effort || "balanced", role, prompt }); }
       catch (e) {
         lastErr = e;
-        if (!MODEL_REJECTED.test(e.message)) throw e;
+        // Round-3 fix: classify on the CLI's own stderr/stdout ONLY.
+        // Node's execFile error message embeds the full command line —
+        // including the user's brief — so testing it let brief text
+        // trigger (or block) the model fallback.
+        if (!MODEL_REJECTED.test(String(e.diagnostic || ""))) throw e;
       }
     }
     const r = await this._runOnce({ model: null, effort: effort || "balanced", role, prompt });
@@ -135,8 +143,12 @@ export class CliBackend extends BackendInterface {
         simulated: false,
       };
     } catch (err) {
-      const detail = (err.stderr || err.stdout || err.message || "").toString().trim().slice(0, 400);
-      throw new Error(`${this.label} run failed: ${detail}`);
+      // Diagnostic = the CLI's own output only. err.message can embed the
+      // command line (and with it the prompt/brief) — never propagate it.
+      const diagnostic = (err.stderr || err.stdout || "").toString().trim().slice(0, 400);
+      const e2 = new Error(`${this.label} run failed: ${diagnostic || `exit code ${err.code ?? "unknown"}`}`);
+      e2.diagnostic = diagnostic;
+      throw e2;
     }
   }
 }

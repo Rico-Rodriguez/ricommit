@@ -76,12 +76,16 @@ The recipe engine, caps, results layer, and UI depend only on an
 `healthCheck()` + `runStep({provider, role, prompt})`. All backend-specific
 knowledge is isolated in one adapter module per backend:
 
-- **Backend #1 (implemented):** `src/backends/CliBackend.js` — direct headless
-  CLI driver (`codex exec`, `claude -p`, `gemini -p`). Real spawning, real
-  sign-in checks. In this sandbox the Codex program is installed but **not
-  signed in**, so this backend honestly reports not-connected and refuses to
-  run lanes rather than fabricating output; sign in once on the machine and
-  it goes live with no code changes.
+- **Live routing (implemented):** `src/backends/RoutingBackend.js`
+  multiplexes one `src/backends/CliBackend.js` per provider — direct
+  headless CLI drivers (`codex exec`, `claude -p`, `gemini -p`) — so each
+  duty in a mixed-provider workflow runs on its own helper. Real
+  spawning, real sign-in checks. In this sandbox the Codex program is
+  installed but **not signed in**, so lanes honestly report
+  not-connected/unverified and refuse rather than fabricating output;
+  sign in once on the machine and it goes live with no code changes.
+  Model/effort resolution lives in `src/models.js` (capability classes,
+  never pinned versions).
 - **Demo:** `src/backends/SimulatedBackend.js` — same interface, honestly labeled.
 - **Planned, no redesign needed:** direct CLI drivers (Claude Code / Codex /
   Gemini-Antigravity headless), OpenCode's server API, ACP-protocol agents,

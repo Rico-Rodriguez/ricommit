@@ -17,15 +17,19 @@ export class RoutingBackend extends BackendInterface {
   }
 
   async healthCheck() {
+    // Round-3 fix: `connected` means at least one VERIFIED sign-in.
+    // Installed-but-unverified lanes make the router `usable`, never
+    // "connected" — the aggregate no longer contradicts its own detail.
     const detail = {};
+    let anyVerified = false;
     let anyUsable = false;
     for (const [provider, backend] of Object.entries(this.byProvider)) {
       const h = await backend.healthCheck();
       detail[provider] = h;
+      if (h.connected) anyVerified = true;
       if (h.connected || h.unverified) anyUsable = true;
     }
-    if (anyUsable) return { connected: true, detail };
-    return { connected: false, reason: "No helper is signed in or installed.", detail };
+    return { connected: anyVerified, usable: anyUsable, detail, ...(anyUsable ? {} : { reason: "No helper is signed in or installed." }) };
   }
 
   /** Providers with a backend that is verified-connected or installed-unverified. */
