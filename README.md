@@ -26,6 +26,8 @@ pluggable adapters (see Architecture below).
 
 **New here? Read [EXAMPLES.md](EXAMPLES.md) first** — and see [AUDIT.md](AUDIT.md) for the day Ricommit red-teamed itself (three attackers, one from a rival model family) and what it fixed. — what to say to your agent, and four worked examples in plain English.
 
+See [DEMOS.md](DEMOS.md) for real runs of every workflow, the effort comparison, and a first blind benchmark.
+
 ## Run it
 
 ```bash

@@ -209,3 +209,21 @@ Gemini (files; deep tier paywalled → Auto), ChatGPT (files; deep
 tier), Grok (files; deep tier paywalled → Fast). Every external
 attacker has now either had the real files or been honestly labeled
 with what it actually ran on.
+
+## The self-improvement loop (Dec 18, 2026, after round 3)
+
+Worked from the audit backlog, in order: stdin transport for Claude
+lanes (codex/gemini stdin to be verified at the live run); a claims
+parser so live free-text lanes feed the disagreement view (verified
+end-to-end on the Meeting Prep and Research demo runs — the engine
+computed real splits from real claims blocks); a per-boot session
+token for the localhost server (verified: 403 without, 200 with);
+minimum packet contents declared per duty; the remaining live demos
+(Meeting Prep, Research) run; and a first blind benchmark (n=1,
+committee beat single-model on caveats and actionability, tied on
+math — recorded with its limits in DEMOS.md).
+
+Remaining, in order: the Door-1 self-serve live run (needs one helper
+sign-in — the user has committed to providing Codex sign-in when
+asked); stdin verification for codex/gemini at that run; structured
+inter-step schemas (the real injection fix); a larger benchmark.
