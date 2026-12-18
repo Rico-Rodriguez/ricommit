@@ -88,14 +88,11 @@ export function getRecipe(id) {
 }
 
 export function fillPrompt(template, brief, outputs) {
-  // Order matters (self-audit fix): resolve the workflow's own placeholders
-  // against prior outputs FIRST, then insert the user's brief LAST. User
-  // content that literally contains "{previous}" or "{draft}" is data,
-  // never a substitution target.
-  let out = template;
+  // Single-pass substitution (round-2 audit fix): the template is scanned
+  // once; inserted text (brief, prior outputs) is NEVER rescanned, so
+  // placeholders appearing inside user content or helper output stay
+  // literal. Unknown placeholders are left untouched.
   const ids = Object.keys(outputs);
-  out = out.replaceAll("{previous}", ids.length ? outputs[ids[ids.length - 1]] : "");
-  for (const [k, v] of Object.entries(outputs)) out = out.replaceAll(`{${k}}`, v);
-  out = out.replaceAll("{brief}", brief);
-  return out;
+  const map = { brief, previous: ids.length ? outputs[ids[ids.length - 1]] : "", ...outputs };
+  return template.replace(/\{([A-Za-z0-9_-]+)\}/g, (m, k) => (k in map ? String(map[k]) : m));
 }

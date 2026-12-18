@@ -79,3 +79,72 @@ This file is the record, kept in the repo on purpose.
 - Claude/Gemini CLIs have no sandbox flag equivalent to Codex's
   read-only mode in this adapter; their local permissions are the
   user's own CLI configuration. Documented here rather than hidden.
+
+## Round 2 — with the evidence attached (Dec 18, 2026)
+
+Round 1's attackers got a text description; the user called that out —
+a critic cannot challenge evidence it never saw. Round 2 attached the
+actual code, the docs, and the live run records, and added two genuinely
+external models: ChatGPT (real session) and Gemini round 2. Attackers
+A2/B2 were still same-family sub-agents — recorded here as a finding
+about the audit itself: only the Gemini and ChatGPT lanes carry
+transport-level attribution.
+
+### Converged findings (independent attackers, same holes)
+
+1. **Live mode could not run the product's own default recipes.** The
+   CLI backend was bound to one provider; recipes mix providers per
+   step; one signed-in helper = a throw on the first cross-provider
+   step. Found by B2 in the code AND independently by ChatGPT from the
+   architecture description. **Fixed:** RoutingBackend multiplexes
+   per-provider CLI backends behind the one interface.
+2. **Usage accounting was fabricated by omission.** Live lanes reported
+   tokensUsed 0; the attached estimate described the recipe defaults,
+   not the assigned run. **Fixed:** CLI lanes report a size estimate;
+   the estimate now honors assignments and attachment sizes.
+3. **The disagreement view manufactured evidence.** Claims were counted,
+   not lanes: a lane agreeing with itself read as consensus, a lane
+   refining across rounds read as conflict. **Fixed:** positions are
+   per-lane (last claim per topic), rounds never pooled, a single lane
+   is neither consensus nor conflict.
+4. **Provenance stamps asserted what execution didn't prove.** The
+   health check could match "Not logged in" as logged in; binary
+   presence counted as a verified sign-in for two providers; the model
+   fallback triggered on any error containing "model"/"invalid" and
+   still stamped the requested class. **Fixed:** negation checked first;
+   claude/gemini report `unverified` until a real run proves sign-in;
+   fallback triggers only on genuine model-rejection messages and the
+   lane carries a note that its class is requested, not verified;
+   Gemini candidates are now tried in order (the list was dead code).
+5. **Prompt-channel contamination, wider than round 1 framed it.** The
+   brief and chained outputs were unframed; placeholder substitution
+   rescanned inserted outputs. **Mitigated:** single-pass substitution
+   (inserted text is never rescanned); brief and prior outputs framed
+   as data on every lane. Still NOT a boundary — ChatGPT's transitive
+   injection scenario stands; structured inter-step schemas remain the
+   real fix and are future work.
+6. **Correctness floor.** Rounds of 0/negative/fractional "completed"
+   empty runs; unknown provider strings flowed into the record; the
+   engine mutated backend-owned result objects; the brief had no size
+   cap; the attachment hash identified the original file, not the
+   slice helpers saw; a budget-exhausted attachment vanished silently.
+   **All fixed** (validation, cloning, 20k brief cap with a truncation
+   flag, hash over the sent slice, explicit not-sent marker).
+7. **The docs oversold the evidence (A2).** EXAMPLES promised "the
+   final letter"; the real run delivers a strong letter with fill-in
+   blanks for facts only the applicant knows. **Fixed in the docs:**
+   the example now says exactly that, and its disagreement line quotes
+   the real run's actual split. The README's run instructions pointed
+   at the author's own workspace path — fixed.
+
+### Still open after round 2
+
+- Everything from round 1's open list (live lane sign-in, claims
+  parsing for free-text lanes, the benchmark, argv-to-stdin transport —
+  ChatGPT added that a single argv string caps around 128 KiB on Linux,
+  which our per-step prompts can exceed; localhost session token —
+  ChatGPT's point that origin checks are not authentication).
+- Gemini round 2's sharpest cut stands: the showcase runs were
+  orchestrated by the host agent, so they prove the *workflows*, not
+  the *shipped machinery*. Only a self-serve live run through the
+  routing backend closes that — it is the project's #1 task.

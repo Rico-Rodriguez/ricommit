@@ -35,6 +35,12 @@ export const REASONING_EFFORT = { quick: "low", balanced: "medium", deep: "high"
 
 // Returns { class, model } — model is the name to request, or null for
 // "provider default, don't pin anything".
+export function candidatesFor(provider, effort) {
+  const { class: cls } = modelFor(provider, effort);
+  if (provider === "gemini") return GEMINI_CANDIDATES[cls] || [];
+  const m = modelFor(provider, effort).model;
+  return m ? [m] : [];
+}
 export function modelFor(provider, effort) {
   const cls = (TIER_CLASS[provider] || {})[effort] || "default";
   if (provider === "claude") return { class: cls, model: cls }; // alias IS the request

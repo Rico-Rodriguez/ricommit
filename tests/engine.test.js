@@ -191,3 +191,41 @@ test("self-audit: attachment manifest carries hash, size, and truncation flag", 
   assert.equal(m.truncated, true);
   assert.ok(m.sha256 && m.sha256.length === 16);
 });
+
+test("routing backend dispatches each step to its own provider", async () => {
+  const { RoutingBackend } = await import("../src/backends/RoutingBackend.js");
+  const mk = (tag) => ({ name: tag, label: tag, async healthCheck() { return { connected: true }; }, async runStep({ provider, role }) { return { provider, role, text: `${tag} did ${role}`, claims: [], tokensUsed: 1, simulated: false }; } });
+  const router = new RoutingBackend({ claude: mk("c"), gemini: mk("g"), codex: mk("x") });
+  const r = await runRecipe({ recipeId: "second-opinion", brief: "Judge this.", backend: router });
+  assert.equal(r.status, "completed");
+  assert.equal(r.lanes.find((l) => l.stepId === "second").provider, "gemini");
+});
+
+test("a lane agreeing with itself is not consensus; rounds are not pooled", async () => {
+  const { findDisagreements } = await import("../src/disagreement.js");
+  const lane = (claims, round) => ({ provider: "claude", role: "Critic", stepId: "critique", round, claims });
+  const selfAgree = findDisagreements([lane([{ topic: "scope", stance: "for", detail: "a" }, { topic: "scope", stance: "for", detail: "b" }], 1)]);
+  assert.equal(selfAgree.agreements.length, 0);
+  const refined = findDisagreements([lane([{ topic: "scope", stance: "for", detail: "a" }], 1), lane([{ topic: "scope", stance: "against", detail: "b" }], 2)]);
+  assert.equal(refined.disagreements.length, 0);
+});
+
+test("invalid rounds and unknown providers are rejected, not silently completed", async () => {
+  await assert.rejects(() => runRecipe({ recipeId: "second-opinion", brief: "x", requestedRounds: 0 }), /whole number/);
+  await assert.rejects(() => runRecipe({ recipeId: "second-opinion", brief: "x", assignments: { primary: { provider: "gpt-9" } } }), /Unknown helper/);
+});
+
+test("prior outputs are never rescanned for placeholders", async () => {
+  const { fillPrompt } = await import("../src/recipes.js");
+  const out = fillPrompt("Review: {draft} then note {critique}", "B", { draft: "text with {critique} inside", critique: "CRIT" });
+  assert.ok(out.includes("text with {critique} inside"));
+  assert.ok(out.endsWith("note CRIT"));
+});
+
+test("estimate reflects reassigned effort and attachments", async () => {
+  const { estimateRun } = await import("../src/quota.js");
+  const recipe = (await import("../src/recipes.js")).getRecipe("draft-critique-revise");
+  const base = estimateRun(recipe, "brief");
+  const deep = estimateRun(recipe, "brief", { assignments: { draft: { effort: "deep" } }, attachments: [{ name: "f", kind: "file", content: "x".repeat(8000) }] });
+  assert.ok(deep.perRoundTokens > base.perRoundTokens);
+});

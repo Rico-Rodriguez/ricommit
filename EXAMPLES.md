@@ -25,9 +25,16 @@ this job posting."
 **What happens backstage:** the drafter writes it, the critic tears
 at it, the drafter revises with the critique in hand.
 
-**You get:** the final letter, plus one line where they disagreed —
-"the critic wanted paragraph two cut; the drafter kept it — your
-call" — and it's saved in your decision log.
+**You get:** the revised letter, plus one line where they disagreed —
+honest note: where the letter needs facts only you know (your real
+numbers, your real examples), the reviser leaves a clearly marked
+fill-in blank instead of inventing them. In the real run this page is
+based on, that meant a strong letter with a few blanks for the facts
+only the applicant could supply.
+in the real run, the split was this: "the drafter treated your three
+facts as enough; the critic said they prove eligibility, not
+performance — the reviser sided with the critic" — and it's saved in
+your decision log.
 
 **Without Ricommit:** 40 minutes of you being a clipboard between
 two browser tabs.

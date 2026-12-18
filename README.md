@@ -29,7 +29,7 @@ pluggable adapters (see Architecture below).
 ## Run it
 
 ```bash
-cd ~/workspace/ricommit
+cd ricommit   # wherever you cloned it
 npm start            # http://localhost:4173
 npm test             # engine / quota / disagreement tests
 ```

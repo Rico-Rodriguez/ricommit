@@ -1,20 +1,24 @@
-// Backend selection: prefer a live backend whose health check genuinely
-// passes; otherwise fall back to the clearly labeled simulated backend.
+// Backend selection: build a RoutingBackend over every CLI provider;
+// it is "live" when at least one provider is verified-connected or
+// installed-unverified. Otherwise fall back to the labeled demo backend.
 
 import { SimulatedBackend } from "./SimulatedBackend.js";
 import { CliBackend } from "./CliBackend.js";
+import { RoutingBackend } from "./RoutingBackend.js";
 
 export { BackendInterface, assertBackend } from "./BackendInterface.js";
 export { SimulatedBackend } from "./SimulatedBackend.js";
 export { CliBackend, availableCliProviders } from "./CliBackend.js";
+export { RoutingBackend } from "./RoutingBackend.js";
+
+const PROVIDERS = ["codex", "claude", "gemini"];
 
 export async function selectBackend() {
-  // Prefer a signed-in direct CLI backend; otherwise the labeled demo.
-  for (const p of ["codex", "claude", "gemini"]) {
-    const cli = new CliBackend(p);
-    const health = await cli.healthCheck();
-    if (health.connected) return { backend: cli, health, live: true };
-  }
+  const byProvider = {};
+  for (const p of PROVIDERS) byProvider[p] = new CliBackend(p);
+  const router = new RoutingBackend(byProvider);
+  const health = await router.healthCheck();
+  if (health.connected) return { backend: router, health, live: true };
   const sim = new SimulatedBackend();
   return { backend: sim, health: await sim.healthCheck(), live: false };
 }
@@ -22,7 +26,7 @@ export async function selectBackend() {
 /** Health of every backend Ricommit knows about, for the setup view. */
 export async function backendReport() {
   const report = [];
-  for (const p of ["codex", "claude", "gemini"]) {
+  for (const p of PROVIDERS) {
     const cli = new CliBackend(p);
     report.push({ name: cli.name, label: cli.label, health: await cli.healthCheck() });
   }
