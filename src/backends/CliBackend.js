@@ -45,7 +45,7 @@ const DRIVERS = {
 };
 
 export class CliBackend extends BackendInterface {
-  constructor(provider = "codex", { timeoutMs = 300000 } = {}) {
+  constructor(provider = "codex", { timeoutMs = 300000, cwd = null } = {}) {
     super();
     if (!DRIVERS[provider]) throw new Error(`No CLI driver for provider: ${provider}`);
     this.name = `cli-${provider}`;
@@ -53,6 +53,7 @@ export class CliBackend extends BackendInterface {
     this.provider = provider;
     this.driver = DRIVERS[provider];
     this.timeoutMs = timeoutMs;
+    this.cwd = cwd; // when set, helper CLIs run inside the user's project/repo
   }
 
   async _which() {
@@ -114,6 +115,7 @@ export class CliBackend extends BackendInterface {
         maxBuffer: 4 * 1024 * 1024,
         // stdin closed: headless CLIs otherwise wait on stdin forever.
         shell: false,
+        ...(this.cwd ? { cwd: this.cwd } : {}),
       });
       const text = stdout.trim();
       if (!text) throw new Error(`${this.driver.bin} returned no output.`);

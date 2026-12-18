@@ -107,3 +107,26 @@ Assignments can override provider, effort, or both, per duty, per run.
 In the product there is no settings screen for this: the user talks to
 their agent, and the agent sets assignments. The demo window's pickers
 exist only to make the machinery visible.
+
+## Inputs — it's not just a line of text
+
+A run takes a brief PLUS attachments: files, a repo, links, pasted text,
+a whole project. Key idea: **the user never uploads anything to
+Ricommit.** Their agent already has their stuff — the files in the
+conversation, the project folder, the repo it can open. Ricommit's job
+is packet discipline:
+
+- The host keeps the whole project and the whole picture.
+- Each duty's packet carries only what that duty needs: the critic gets
+  the draft and the source files it must check; the red team gets the
+  plan document, not the author's whole drive; the reviser gets the
+  draft + critique + the original files.
+- Big repos are never dumped wholesale. The host slices: relevant files,
+  the diff, or an index/summary it prepared. Helper programs running on
+  the user's own machine (door 1) can be started inside the project
+  folder and read the repo themselves.
+- Outputs can be artifacts, not just text: a revised document, a patch,
+  a one-page prep sheet. The synthesis duty returns the finished
+  artifact plus the call.
+- The decision log records attachment names and kinds — never their
+  contents.

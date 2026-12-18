@@ -115,6 +115,13 @@ async function refreshEstimate() {
 $("brief").addEventListener("input", refreshEstimate);
 
 const HELPERS = ["claude", "gemini", "codex"];
+const ATTACHMENTS = [];
+$("attAdd").addEventListener("click", () => {
+  const name = $("attName").value.trim(); if (!name) return;
+  ATTACHMENTS.push({ name, kind: $("attKind").value, ref: $("attRef").value.trim() || null, content: $("attContent").value || null });
+  $("attList").innerHTML = ATTACHMENTS.map(a => `<p class="muted" style="margin:2px 0">Attached: <b>${a.name}</b> (${a.kind})</p>`).join("");
+  $("attName").value = ""; $("attRef").value = ""; $("attContent").value = "";
+});
 function renderAssignments() {
   const r = recipesById[selected];
   if (!r) return;
@@ -140,7 +147,7 @@ document.addEventListener("change", (e) => {
 $("runBtn").onclick = async () => {
   $("runBtn").disabled = true; $("runBtn").textContent = "Working…";
   const res = await fetch("/api/run", { method:"POST", headers:{"content-type":"application/json"},
-    body: JSON.stringify({ recipeId: selected, brief: $("brief").value, rounds: 1, assignments: collectAssignments() }) });
+    body: JSON.stringify({ recipeId: selected, brief: $("brief").value, rounds: 1, assignments: collectAssignments(), attachments: ATTACHMENTS }) });
   const run = await res.json();
   $("runBtn").disabled = false; $("runBtn").textContent = "Run it";
   $("resultPanel").classList.remove("hidden");

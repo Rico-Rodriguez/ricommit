@@ -132,3 +132,27 @@ test("effort picks the model tier, and a duty can be pushed deeper per run", asy
   assert.equal(byStep.synthesis.effort, "quick");
   assert.equal(byStep.synthesis.model, "haiku");
 });
+
+test("attachments ride in the packet: text content reaches helpers, manifest is recorded", async () => {
+  let seenPrompt = "";
+  const backend = {
+    name: "capture-backend",
+    label: "capture",
+    async healthCheck() { return { connected: true }; },
+    async runStep({ prompt }) { seenPrompt = prompt; return { text: "ok", claims: [], tokensUsed: 1 }; },
+  };
+  const result = await runRecipe({
+    recipeId: "second-opinion",
+    brief: "Review this plan",
+    backend,
+    attachments: [
+      { name: "plan.md", kind: "file", content: "THE SECRET SAUCE CONTENT" },
+      { name: "my-repo", kind: "repo", ref: "github.com/example/repo" },
+    ],
+  });
+  assert.match(seenPrompt, /THE SECRET SAUCE CONTENT/);
+  assert.match(seenPrompt, /my-repo/);
+  assert.deepEqual(result.attachments.map((a) => a.name), ["plan.md", "my-repo"]);
+  // contents are not echoed into the run manifest (names/kinds/refs only)
+  assert.equal(JSON.stringify(result.attachments).includes("SECRET SAUCE"), false);
+});

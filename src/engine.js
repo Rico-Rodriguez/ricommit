@@ -24,7 +24,21 @@ function resolveBackend({ backend }) {
   return new SimulatedBackend();
 }
 
-export async function runRecipe({ recipeId, brief, backend = null, requestedRounds = 1, onStep = null, assignments = null }) {
+export async function runRecipe({ recipeId, brief, backend = null, requestedRounds = 1, onStep = null, assignments = null, attachments = [] }) {
+  // Attachments: files, repo references, links, pasted text. The host
+  // agent holds the user's whole project; each helper's packet carries
+  // the attachment manifest plus the content of text attachments (the
+  // host slices per duty in live use — see AGENT_GUIDE, "Inputs").
+  const packetAttachments = (attachments || []).map((a) => ({
+    name: String(a.name || "attachment").slice(0, 120),
+    kind: ["file", "repo", "link", "text"].includes(a.kind) ? a.kind : "text",
+    ref: a.ref ? String(a.ref).slice(0, 300) : null,
+    content: a.content ? String(a.content).slice(0, 20000) : null,
+  }));
+  const attachmentBlock = packetAttachments.length
+    ? "\n\nATTACHED CONTEXT:\n" + packetAttachments.map((a) =>
+        a.content ? `--- ${a.name} (${a.kind}) ---\n${a.content}` : `--- ${a.name} (${a.kind}) --- ${a.ref || ""}`).join("\n")
+    : "";
   const recipe = getRecipe(recipeId);
   if (!recipe) throw new Error(`Unknown recipe: ${recipeId}`);
   if (!brief || !brief.trim()) throw new Error("A brief is required.");
@@ -61,7 +75,7 @@ export async function runRecipe({ recipeId, brief, backend = null, requestedRoun
       const effort = EFFORTS.includes(a.effort) ? a.effort : (step.effort || "balanced");
       const tier = modelFor(provider, effort);
       const model = tier.model;
-      const prompt = fillPrompt(step.prompt, brief, outputs);
+      const prompt = fillPrompt(step.prompt, brief, outputs) + attachmentBlock;
       const result = await runner.runStep({ provider, model, effort, role: step.role, prompt, brief, step });
       if (result.model === undefined) result.model = model;
       if (result.effort === undefined) result.effort = effort;
@@ -90,6 +104,7 @@ export async function runRecipe({ recipeId, brief, backend = null, requestedRoun
     backend: runner.name,
     roundsRun,
     roundCap: recipe.roundCap,
+    attachments: packetAttachments.map(({ name, kind, ref }) => ({ name, kind, ref })),
     lanes: lanes.map(({ claims, ...rest }) => ({ ...rest, claimCount: (claims || []).length })),
     laneClaims: lanes,
     synthesis: synthesisLane ? synthesisLane.text : (lanes[lanes.length - 1]?.text || ""),
