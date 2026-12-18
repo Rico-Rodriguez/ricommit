@@ -269,3 +269,14 @@ test("router health: unverified is usable, never connected", async () => {
   assert.equal(h.connected, false);
   assert.equal(h.usable, true);
 });
+
+test("claims parser: block parses, none is an empty array, missing block is null", async () => {
+  const { parseClaims } = await import("../src/claims.js");
+  const a = parseClaims("Answer.\nCLAIMS:\n- cost | too high | over range\n- scope | unclear | no exclusions listed");
+  assert.equal(a.claims.length, 2);
+  assert.equal(a.text, "Answer.");
+  const b = parseClaims("Answer.\nCLAIMS: none");
+  assert.deepEqual(b.claims, []);
+  const c = parseClaims("Just prose, no block.");
+  assert.equal(c.claims, null);
+});

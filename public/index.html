@@ -108,7 +108,7 @@ async function init() {
 async function refreshEstimate() {
   if (!selected) return;
   const brief = $("brief").value;
-  lastEstimate = await (await fetch("/api/estimate", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ recipeId: selected, brief }) })).json();
+  lastEstimate = await (await fetch("/api/estimate", { method:"POST", headers:{"content-type":"application/json","x-ricommit-token":window.__RICOMMIT_TOKEN__||""}, body: JSON.stringify({ recipeId: selected, brief }) })).json();
   $("preview").textContent = `${lastEstimate.recipeName}: about ${lastEstimate.perRoundTokens.toLocaleString()} units of usage, hard limit ${lastEstimate.roundCap} round(s), never more than ${lastEstimate.maxTokens.toLocaleString()}. Runs use helpers your agent is already signed into — no per-run bill, no keys to paste.`;
   $("runBtn").disabled = !brief.trim();
 }
@@ -146,7 +146,7 @@ document.addEventListener("change", (e) => {
 
 $("runBtn").onclick = async () => {
   $("runBtn").disabled = true; $("runBtn").textContent = "Working…";
-  const res = await fetch("/api/run", { method:"POST", headers:{"content-type":"application/json"},
+  const res = await fetch("/api/run", { method:"POST", headers:{"content-type":"application/json","x-ricommit-token":window.__RICOMMIT_TOKEN__||""},
     body: JSON.stringify({ recipeId: selected, brief: $("brief").value, rounds: 1, assignments: collectAssignments(), attachments: ATTACHMENTS }) });
   const run = await res.json();
   $("runBtn").disabled = false; $("runBtn").textContent = "Run it";
@@ -170,7 +170,7 @@ $("runBtn").onclick = async () => {
 };
 $("saveCall").onclick = async () => {
   if (!lastRun?.decisionId) return;
-  await fetch("/api/decisions", { method:"POST", headers:{"content-type":"application/json"},
+  await fetch("/api/decisions", { method:"POST", headers:{"content-type":"application/json","x-ricommit-token":window.__RICOMMIT_TOKEN__||""},
     body: JSON.stringify({ id: lastRun.decisionId, finalCall: $("finalCall").value, outcome: $("outcome").value }) });
   $("saveCall").textContent = "Saved ✓"; loadLog();
 };

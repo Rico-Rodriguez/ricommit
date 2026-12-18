@@ -19,6 +19,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { BackendInterface } from "./BackendInterface.js";
 import { modelFor, candidatesFor } from "../models.js";
+import { parseClaims, CLAIMS_INSTRUCTION } from "../claims.js";
 const run = promisify(execFile);
 
 const DRIVERS = {
@@ -38,7 +39,8 @@ const DRIVERS = {
   claude: {
     bin: "claude",
     loginCheckArgs: null, // no cheap status command; sign-in verified on first run
-    buildArgs: (prompt, { model } = {}) => model ? ["-p", prompt, "--model", model] : ["-p", prompt],
+    viaStdin: true, // prompt travels on stdin, not argv (no process-listing exposure, no argv size cap)
+    buildArgs: (_prompt, { model } = {}) => model ? ["-p", "--model", model] : ["-p"],
   },
   gemini: {
     bin: "gemini",
@@ -128,17 +130,23 @@ export class CliBackend extends BackendInterface {
 
   async _runOnce({ model, effort, role, prompt }) {
     try {
-      const { stdout } = await run(this.driver.bin, this.driver.buildArgs(prompt, { model, effort }), {
+      const fullPrompt = prompt + CLAIMS_INSTRUCTION;
+      const { stdout } = await run(this.driver.bin, this.driver.buildArgs(fullPrompt, { model, effort }), {
         timeout: this.timeoutMs,
         maxBuffer: 4 * 1024 * 1024,
         shell: false,
+        ...(this.driver.viaStdin ? { input: fullPrompt } : {}),
         ...(this.cwd ? { cwd: this.cwd } : {}),
       });
-      const text = stdout.trim();
-      if (!text) throw new Error(`${this.driver.bin} returned no output.`);
+      const raw = stdout.trim();
+      if (!raw) throw new Error(`${this.driver.bin} returned no output.`);
+      // Live lanes are asked for a structured claims block; when it
+      // parses, the disagreement view works on real runs. When it does
+      // not, claims stays null — reported as unparsed, never as agreement.
+      const { text, claims } = parseClaims(raw);
       return {
         provider: this.provider, model, effort, role, text,
-        claims: null, // free text, not yet parsed — the disagreement view says so
+        claims,
         tokensUsed: Math.max(1, Math.ceil(text.length / 4)), // rough size estimate; these CLIs do not report usage here
         simulated: false,
       };

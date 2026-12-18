@@ -12,6 +12,12 @@ import { selectBackend, backendReport } from "./src/backends/index.js";
 import { detectSetup } from "./src/setup.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
+// Per-boot session token (audit fix): origin/host checks are not
+// authentication. The token is generated at startup and injected ONLY
+// into the page this server serves; mutations must present it. A
+// cross-origin page cannot read our page, so it cannot learn the token.
+const { randomBytes } = await import("node:crypto");
+const SESSION_TOKEN = randomBytes(24).toString("hex");
 const log = new DecisionLog(join(root, "data", "decisions.json"));
 const PORT = process.env.PORT || 4173;
 
@@ -36,7 +42,8 @@ const server = createServer(async (req, res) => {
     const origin = req.headers.origin;
     const hostOk = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
     const originOk = !origin || new URL(origin).host === host;
-    if (!hostOk || !originOk) return json(res, 403, { error: "Refused: local requests only." });
+    const tokenOk = req.headers["x-ricommit-token"] === SESSION_TOKEN;
+    if (!hostOk || !originOk || !tokenOk) return json(res, 403, { error: "Refused: local requests with a valid session token only." });
   }
   const url = new URL(req.url, "http://localhost");
   try {
@@ -90,7 +97,8 @@ const server = createServer(async (req, res) => {
       return json(res, 200, updated);
     }
     if (url.pathname === "/" || url.pathname === "/index.html") {
-      const html = await readFile(join(root, "public", "index.html"), "utf8");
+      let html = await readFile(join(root, "public", "index.html"), "utf8");
+      html = html.replace("</head>", `<script>window.__RICOMMIT_TOKEN__ = "${SESSION_TOKEN}";</script></head>`);
       res.writeHead(200, { "content-type": "text/html" });
       return res.end(html);
     }
