@@ -286,3 +286,27 @@ test("every recipe step declares a minimum packet", async () => {
   for (const r of RECIPES) for (const s of r.steps) assert.ok(packetMinimum(s.id).length >= 1, `${r.id}/${s.id}`);
   assert.deepEqual(packetMinimum("second"), ["brief"]); // independence floor
 });
+
+test("health check cannot hang forever when a helper's grandchild holds the pipes", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ricommit-fakebin-"));
+  // Fake `codex`: spawns a grandchild that inherits stdout and sleeps,
+  // then sleeps itself — the wedged-interop shape from the Dec 18 run.
+  fs.writeFileSync(path.join(dir, "codex"), "#!/bin/sh\n(sleep 30) &\nsleep 30\n", { mode: 0o755 });
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const { CliBackend } = await import("../src/backends/CliBackend.js");
+    const cli = new CliBackend("codex", { probeTimeoutMs: 600 });
+    const started = Date.now();
+    const h = await cli.healthCheck();
+    assert.ok(Date.now() - started < 5000, "health check settled promptly");
+    assert.equal(h.connected, false);
+    assert.equal(h.blocked, true);
+  } finally {
+    process.env.PATH = oldPath;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

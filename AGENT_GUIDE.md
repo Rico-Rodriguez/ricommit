@@ -98,6 +98,23 @@ this product exists to prevent (see AUDIT.md, the Dec 18 case study).
 3. **The helper's web chat interface** — LAST RESORT ONLY. Slow and
    brittle. Never the primary route for a helper that offers 1 or 2.
 
+**Delivering files through door 3 — the receipt rule.** A web-chat
+lane has not received an attachment until the helper's own words or
+the visible attachment chip prove it. "Upload attempted" is not
+"delivered": on Dec 18, 2026, file uploads to a web chat through the
+host's browser automation failed silently three times (two file
+types, no error, no chip) while the chat accepted the same content
+pasted as message text in full. The delivery ladder, in order:
+(1) upload the file, then VERIFY the attachment chip is visible
+before sending; (2) if the chip never appears, paste the content as
+message text (long pastes are accepted and are the proven route);
+(3) for content too long for one message, send it in labeled
+consecutive parts in the same chat, then the instruction. Never
+report a lane as having "the full artifact" unless receipt is
+verified — the helper stating what it actually received is the
+receipt. If a lane discloses it worked from less than the full
+packet, that disclosure goes in the run record, not in a footnote.
+
 Setup is yours to perform — but only for lanes the user named in
 Step 0a and approved for use: install what is missing on your machine,
 open each service's own sign-in, verify the connection actually works

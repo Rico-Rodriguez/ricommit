@@ -15,12 +15,49 @@
 // never assumed. runStep really spawns the CLI; failures throw with the
 // CLI's own words — output is never fabricated.
 
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { spawn } from "node:child_process";
 import { BackendInterface } from "./BackendInterface.js";
 import { modelFor, candidatesFor } from "../models.js";
 import { parseClaims, CLAIMS_INSTRUCTION } from "../claims.js";
-const run = promisify(execFile);
+
+// Hard-timeout process runner (Dec 18 first-time-run fix).
+// promisify(execFile) + timeout is NOT enough: when a helper is a shim
+// whose grandchild keeps the stdout/stderr pipes open after the shim is
+// killed (the PC's wedged WSL->Windows interop did exactly this), the
+// execFile promise never settles — the health check hung forever and
+// could not even report "blocked". This runner settles on its own
+// clock: on timeout it SIGKILLs the child and rejects immediately,
+// without waiting for pipe EOF or process close.
+export function runHard(bin, args, { timeoutMs = 15000, input = null, stdinIgnore = false, cwd = null } = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, args, {
+      shell: false,
+      stdio: [stdinIgnore ? "ignore" : "pipe", "pipe", "pipe"],
+      ...(cwd ? { cwd } : {}),
+    });
+    let stdout = "", stderr = "", settled = false;
+    const settle = (fn, val) => { if (!settled) { settled = true; clearTimeout(timer); fn(val); } };
+    const timer = setTimeout(() => {
+      try { child.kill("SIGKILL"); } catch {}
+      const e = new Error(`${bin} timed out after ${timeoutMs}ms`);
+      e.code = "RICOMMIT_TIMEOUT"; e.stdout = stdout; e.stderr = stderr; e.timedOut = true;
+      settle(reject, e);
+    }, timeoutMs);
+    child.stdout?.on("data", (d) => { stdout += d; if (stdout.length > 4 * 1024 * 1024) stdout = stdout.slice(-4 * 1024 * 1024); });
+    child.stderr?.on("data", (d) => { stderr += d; if (stderr.length > 4 * 1024 * 1024) stderr = stderr.slice(-4 * 1024 * 1024); });
+    child.on("error", (e) => { e.stdout = stdout; e.stderr = stderr; settle(reject, e); });
+    child.on("close", (code) => {
+      if (code === 0) settle(resolve, { stdout, stderr });
+      else { const e = new Error(`${bin} exited with code ${code}`); e.code = code; e.stdout = stdout; e.stderr = stderr; settle(reject, e); }
+    });
+    if (!stdinIgnore && child.stdin) {
+      child.stdin.on("error", () => {});
+      if (input != null) child.stdin.write(input);
+      child.stdin.end();
+    }
+  });
+}
+const run = (bin, args, opts = {}) => runHard(bin, args, { timeoutMs: opts.timeout ?? 15000, input: opts.input ?? null, stdinIgnore: Array.isArray(opts.stdio) && opts.stdio[0] === "ignore", cwd: opts.cwd ?? null });
 
 const DRIVERS = {
   codex: {
@@ -52,7 +89,7 @@ const DRIVERS = {
 const MODEL_REJECTED = /unknown model|model[^\n]{0,40}not found|invalid model|no such model/i;
 
 export class CliBackend extends BackendInterface {
-  constructor(provider = "codex", { timeoutMs = 300000, cwd = null } = {}) {
+  constructor(provider = "codex", { timeoutMs = 300000, probeTimeoutMs = 15000, cwd = null } = {}) {
     super();
     if (!DRIVERS[provider]) throw new Error(`No CLI driver for provider: ${provider}`);
     this.name = `cli-${provider}`;
@@ -60,6 +97,7 @@ export class CliBackend extends BackendInterface {
     this.provider = provider;
     this.driver = DRIVERS[provider];
     this.timeoutMs = timeoutMs;
+    this.probeTimeoutMs = probeTimeoutMs;
     this.cwd = cwd; // when set, helper CLIs run inside the user's project/repo
   }
 
@@ -79,13 +117,16 @@ export class CliBackend extends BackendInterface {
     }
     let out = "";
     let probeOk = true;
+    let probeTimedOut = false;
     try {
-      const r = await run(this.driver.bin, this.driver.loginCheckArgs, { timeout: 15000 });
+      const r = await run(this.driver.bin, this.driver.loginCheckArgs, { timeout: this.probeTimeoutMs });
       out = `${r.stdout || ""}\n${r.stderr || ""}`;
     } catch (e) {
       probeOk = false;
+      probeTimedOut = !!e.timedOut;
       out = `${e.stdout || ""}\n${e.stderr || ""}`;
     }
+    if (probeTimedOut) return { connected: false, blocked: true, reason: `${this.provider} did not answer its sign-in check within ${Math.round(this.probeTimeoutMs / 1000)}s — the helper or the bridge to it is unreachable right now, not verified signed out.` };
     // Round-3 fixes: a FAILED probe can never certify a sign-in, and the
     // negation covers phrasings like "Not currently logged in" (the
     // round-2 regex required the exact words "not logged in").
@@ -161,7 +202,11 @@ export class CliBackend extends BackendInterface {
     } catch (err) {
       // Diagnostic = the CLI's own output only. err.message can embed the
       // command line (and with it the prompt/brief) — never propagate it.
-      const diagnostic = (err.stderr || err.stdout || "").toString().trim().slice(0, 400);
+      // A hard timeout is our own runner's verdict, not CLI output, and is
+      // safe (and necessary) to name: a hung lane must say it hung.
+      const diagnostic = err.timedOut
+        ? `timed out after ${Math.round(this.timeoutMs / 1000)}s — helper unreachable or hung`
+        : (err.stderr || err.stdout || "").toString().trim().slice(0, 400);
       const e2 = new Error(`${this.label} run failed: ${diagnostic || `exit code ${err.code ?? "unknown"}`}`);
       e2.diagnostic = diagnostic;
       throw e2;

@@ -337,3 +337,70 @@ Tests: 31/31 (plan and gate tests added to the original 27).
   helper lanes animate behind the scenes, a disagreement is stamped,
   the round counter stops at the hard cap, one answer comes back —
   labeled "Simulated demo," with pause and replay.
+
+### The first-time run turned on Ricommit itself (Dec 18, 2026, afternoon)
+
+Plan a2211db55bbc: Red Team on Landing V3, executed under the
+product's own Step 0 flow exactly as a new user would experience it.
+The run was meant to red-team the landing page. Instead it
+red-teamed Ricommit — and Ricommit failed the parts a new user
+would actually feel. Verified failures, in priority order:
+
+1. **Health check could hang forever.** When the PC's WSL-to-Windows
+   interop wedged, `codex login status` never returned, and because
+   a grandchild held the output pipes open, the execFile timeout
+   never settled either. The health check said nothing for 13+
+   minutes. **FIXED in this batch:** CliBackend now runs every
+   helper through a hard-timeout spawn runner that SIGKILLs on
+   timeout and settles without waiting for pipe EOF; timed-out
+   probes report blocked with a plain reason. A regression test
+   reproduces the wedged shape (a fake helper whose grandchild
+   holds the pipes and sleeps); health settles in ~0.6s. Tests:
+   32/32.
+2. **Reachability was never pre-checked before approval.** The plan
+   promised surfaces (the ChatGPT app sitting on another virtual
+   desktop, Antigravity minimized) whose reachability at run time
+   was never probed. Step 0b verified sign-ins, not reachability.
+   Open: a per-surface reachability probe in the plan gate; a
+   surface that fails it blocks approval, not execution.
+3. **Door-1 has no fallback inside the product.** When the CLI
+   bridge died, nothing in Ricommit proposed driving the helper's
+   own app directly; the host agent improvised it, late. Open: a
+   declared fallback per lane, bound into the approved plan, so
+   switching doors is pre-approved product behavior, not
+   improvisation.
+4. **Door-3 uploads fail silently.** Web-chat uploads through the
+   browser route failed 3 times (.html and .txt): no attachment
+   chip, no error, no file-picker shown. Mitigation shipped in
+   AGENT_GUIDE.md (dc58ec4): the delivery ladder (upload, verify
+   the chip, paste as message text — a ~30 KB paste arrived in
+   full — then split-part paste) and the receipt rule. Real-dialog
+   upload and the Google Drive attach route remain untested.
+5. **The discipline lives in the agent, not the product.** The one
+   execution that went outside the CLI tool broke the Step 0 / plan
+   process. Surfaces-in-plan and the approval gate narrowed this;
+   still open: a run should count as a Ricommit run only if the
+   tool produced its record.
+
+What held up: the plan-and-approval gate (no lane ran on an
+unapproved plan), hard round caps, claims parsing, the decision
+log, and no silent substitutions — the blocked Codex lane was
+reported blocked, with a control test (whoami.exe) proving the PC
+interop layer, not Codex, was down.
+
+Lane status at stop: attack-a (Risks, ChatGPT/Codex on the PC)
+BLOCKED, never executed, packet and runner staged for when the
+interop recovers. attack-b (Assumptions, Claude web free) DONE in
+two disclosed attempts — the upload failure, and attempt 2's
+evidence being complete copy with condensed CSS and a JS timeline
+summary rather than byte-entire. Its findings stand: among them,
+the V3 demo's own approval button is unreachable by keyboard
+(tabindex="-1") and its final answer is readable for only ~6.5
+seconds before the demo resets. synthesis (Gemini, Antigravity)
+NOT RUN — it waits on attack-a by the approved plan's design.
+
+Honest verdict: the core (recipes, caps, plan gate, claims, log)
+is real. The connective tissue — reaching helpers on a real
+person's messy machine, verifying receipt, falling back without a
+human babysitting — is the weakest part, and it is most of what a
+new user would ever feel.
