@@ -280,3 +280,9 @@ test("claims parser: block parses, none is an empty array, missing block is null
   const c = parseClaims("Just prose, no block.");
   assert.equal(c.claims, null);
 });
+
+test("every recipe step declares a minimum packet", async () => {
+  const { RECIPES, packetMinimum } = await import("../src/recipes.js");
+  for (const r of RECIPES) for (const s of r.steps) assert.ok(packetMinimum(s.id).length >= 1, `${r.id}/${s.id}`);
+  assert.deepEqual(packetMinimum("second"), ["brief"]); // independence floor
+});

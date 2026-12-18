@@ -96,3 +96,22 @@ export function fillPrompt(template, brief, outputs) {
   const map = { brief, previous: ids.length ? outputs[ids[ids.length - 1]] : "", ...outputs };
   return template.replace(/\{([A-Za-z0-9_-]+)\}/g, (m, k) => (k in map ? String(map[k]) : m));
 }
+
+// Minimum packet contents per duty (audit backlog): packet slicing is
+// the host's editorial act, so the floor is written down. A lane's
+// packet must contain AT LEAST this; the host may add, never subtract.
+export const PACKET_MINIMUMS = {
+  primary: ["brief"],
+  second: ["brief"], // independence is the point: never the primary's take
+  synthesis: ["brief", "all prior outputs"],
+  draft: ["brief", "attachments the brief references"],
+  critique: ["brief", "the full draft"],
+  revise: ["brief", "the full draft", "the full critique"],
+  research: ["brief"],
+  attacker: ["brief", "the plan itself, in full"],
+  background: ["brief"],
+  sparring: ["brief", "the background brief"],
+};
+export function packetMinimum(stepId) {
+  return PACKET_MINIMUMS[stepId] || ["brief"];
+}
