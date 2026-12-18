@@ -24,6 +24,8 @@ Ricommit is universal by design — it knows nothing about any specific
 agent or helper product; hosts and helpers both connect through
 pluggable adapters (see Architecture below).
 
+**New here? Read [EXAMPLES.md](EXAMPLES.md) first** — what to say to your agent, and four worked examples in plain English.
+
 ## Run it
 
 ```bash

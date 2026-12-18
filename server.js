@@ -40,10 +40,10 @@ const server = createServer(async (req, res) => {
       return json(res, 200, estimateRun(recipe, brief || ""));
     }
     if (url.pathname === "/api/run" && req.method === "POST") {
-      const { recipeId, brief, rounds } = await bodyJson(req);
+      const { recipeId, brief, rounds, assignments } = await bodyJson(req);
       const { backend, live } = await selectBackend();
       const result = await runRecipe({
-        recipeId, brief, backend,
+        recipeId, brief, backend, assignments: assignments || null,
         requestedRounds: Math.max(1, Math.min(5, Number(rounds) || 1)),
       });
       result.live = live;

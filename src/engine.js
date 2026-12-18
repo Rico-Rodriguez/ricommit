@@ -23,7 +23,7 @@ function resolveBackend({ backend }) {
   return new SimulatedBackend();
 }
 
-export async function runRecipe({ recipeId, brief, backend = null, requestedRounds = 1, onStep = null }) {
+export async function runRecipe({ recipeId, brief, backend = null, requestedRounds = 1, onStep = null, assignments = null }) {
   const recipe = getRecipe(recipeId);
   if (!recipe) throw new Error(`Unknown recipe: ${recipeId}`);
   if (!brief || !brief.trim()) throw new Error("A brief is required.");
@@ -51,8 +51,12 @@ export async function runRecipe({ recipeId, brief, backend = null, requestedRoun
     if (round > recipe.roundCap) break; // belt and braces: never exceed the cap
     roundsRun = round;
     for (const step of recipe.steps) {
+      // Who does this duty? The workflow's default, unless the user or
+      // their agent reassigned it for this run. Assignments are data —
+      // the engine only cares that the named helper can be run.
+      const provider = (assignments && assignments[step.id]) || step.provider;
       const prompt = fillPrompt(step.prompt, brief, outputs);
-      const result = await runner.runStep({ provider: step.provider, role: step.role, prompt, brief, step });
+      const result = await runner.runStep({ provider, role: step.role, prompt, brief, step });
       result.stepId = step.id;
       result.round = round;
       lanes.push(result);

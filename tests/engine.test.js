@@ -103,3 +103,16 @@ test("second backend: direct CLI driver implements the same interface, honestly"
   // And a codex lane refuses to run while not signed in — no fabricated output.
   await assert.rejects(() => cli.runStep({ provider: "codex", role: "x", prompt: "hi" }), /not signed in|not installed/i);
 });
+
+test("duties are swappable: an assignment override changes who runs a step", async () => {
+  const result = await runRecipe({
+    recipeId: "second-opinion",
+    brief: "Swap the seats",
+    assignments: { primary: "gemini", second: "claude" },
+  });
+  assert.equal(result.status, "completed");
+  const byStep = Object.fromEntries(result.lanes.map((l) => [l.stepId, l.provider]));
+  assert.equal(byStep.primary, "gemini");
+  assert.equal(byStep.second, "claude");
+  assert.equal(byStep.synthesis, "claude"); // untouched duty keeps the workflow default
+});

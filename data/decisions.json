@@ -1,0 +1,29 @@
+[
+  {
+    "id": "27b9f8ba-bb46-462f-8ba7-776e2c304eb9",
+    "date": "2026-12-18T18:44:10.731Z",
+    "brief": "Who does what test",
+    "recipeName": "Second Opinion",
+    "recommendations": [
+      {
+        "provider": "codex",
+        "role": "Primary answer",
+        "summary": "Approach: Automate the repeatable parts first; Timeline: Phased, with checkpoints; Biggest risk: Doing too much at once; Cost: Keep early spend near zero"
+      },
+      {
+        "provider": "gemini",
+        "role": "Independent second opinion",
+        "summary": "Approach: Move fast with one bold version; Timeline: One push, short deadline; Biggest risk: Moving too slowly; Cost: Spend a little to learn a lot"
+      },
+      {
+        "provider": "claude",
+        "role": "Synthesis",
+        "summary": "Synthesis for \"Who does what test\": The helpers agree on phasing the timeline with checkpoints and keeping early spend near zero. They disagree on approach (sta"
+      }
+    ],
+    "synthesis": "Synthesis for \"Who does what test\": The helpers agree on phasing the timeline with checkpoints and keeping early spend near zero. They disagree on approach (start small vs. one bold version) and on the biggest risk. Recommendation: start with the smallest useful version, set one checkpoint date, and treat speed as the thing to watch — you get Claude's safety without Gemini's feared stall.",
+    "disagreementCount": 4,
+    "finalCall": "",
+    "outcome": ""
+  }
+]
