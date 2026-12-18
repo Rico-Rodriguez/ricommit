@@ -1,0 +1,63 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { runRecipe } from "../src/engine.js";
+import { RECIPES, getRecipe } from "../src/recipes.js";
+import { estimateRun } from "../src/quota.js";
+import { findDisagreements } from "../src/disagreement.js";
+
+test("all five recipes exist with round caps", () => {
+  assert.equal(RECIPES.length, 5);
+  for (const r of RECIPES) assert.ok(r.roundCap >= 1 && r.roundCap <= 3, r.id);
+});
+
+test("round cap is hard: asking for more rounds stops before running", async () => {
+  const r = getRecipe("second-opinion");
+  const result = await runRecipe({ recipeId: r.id, brief: "test brief", requestedRounds: r.roundCap + 1 });
+  assert.equal(result.status, "capped");
+  assert.equal(result.roundsRun, 0);
+  assert.equal(result.tokensUsed, 0);
+  assert.equal(result.lanes.length, 0);
+});
+
+test("a full simulated run completes: lanes, synthesis, disagreements, decision-ready shape", async () => {
+  const result = await runRecipe({ recipeId: "second-opinion", brief: "Should I move to a new city for a job?" });
+  assert.equal(result.status, "completed");
+  assert.equal(result.lanes.length, 3);
+  assert.ok(result.synthesis.length > 20);
+  // Claude vs Gemini personas genuinely conflict on Approach and Timeline
+  const topics = result.disagreements.map((d) => d.topic);
+  assert.ok(topics.includes("Approach"), `expected Approach disagreement, got ${topics}`);
+  assert.ok(result.disagreements.length >= 3);
+  assert.ok(result.tokensUsed > 0);
+});
+
+test("every recipe runs end to end in simulated mode", async () => {
+  for (const r of RECIPES) {
+    const result = await runRecipe({ recipeId: r.id, brief: "Plan a small bakery opening" });
+    assert.equal(result.status, "completed", r.id);
+    assert.equal(result.lanes.length, r.steps.length, r.id);
+    assert.ok(result.synthesis, r.id);
+  }
+});
+
+test("quota preview shows per-round and hard maximum before a run", () => {
+  const r = getRecipe("draft-critique-revise");
+  const est = estimateRun(r, "Write my cover letter");
+  assert.ok(est.perRoundTokens > 0);
+  assert.equal(est.maxTokens, est.perRoundTokens * r.roundCap);
+  assert.equal(est.roundCap, r.roundCap);
+});
+
+test("disagreement detection only flags real stance conflicts", () => {
+  const { disagreements, agreements } = findDisagreements([
+    { provider: "claude", role: "A", claims: [{ topic: "X", stance: "one", detail: "" }] },
+    { provider: "gemini", role: "B", claims: [{ topic: "X", stance: "two", detail: "" }, { topic: "Y", stance: "same", detail: "" }] },
+    { provider: "codex", role: "C", claims: [{ topic: "Y", stance: "same", detail: "" }] },
+  ]);
+  assert.deepEqual(disagreements.map((d) => d.topic), ["X"]);
+  assert.deepEqual(agreements.map((a) => a.topic), ["Y"]);
+});
+
+test("empty brief is rejected", async () => {
+  await assert.rejects(() => runRecipe({ recipeId: "second-opinion", brief: "  " }), /brief is required/i);
+});

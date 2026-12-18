@@ -1,0 +1,85 @@
+// Maestro server — zero dependencies, Node built-ins only.
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { RECIPES, getRecipe } from "./src/recipes.js";
+import { estimateRun } from "./src/quota.js";
+import { runRecipe } from "./src/engine.js";
+import { DecisionLog } from "./src/decisionLog.js";
+import { T3McpClient } from "./src/mcpClient.js";
+import { detectSetup } from "./src/setup.js";
+
+const root = dirname(fileURLToPath(import.meta.url));
+const log = new DecisionLog(join(root, "data", "decisions.json"));
+const mcp = new T3McpClient();
+const PORT = process.env.PORT || 4173;
+
+function json(res, status, body) {
+  res.writeHead(status, { "content-type": "application/json" });
+  res.end(JSON.stringify(body));
+}
+async function bodyJson(req) {
+  let raw = "";
+  for await (const chunk of req) raw += chunk;
+  return raw ? JSON.parse(raw) : {};
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  try {
+    if (url.pathname === "/api/recipes") return json(res, 200, { recipes: RECIPES });
+    if (url.pathname === "/api/health") {
+      const health = await mcp.healthCheck();
+      return json(res, 200, { ok: true, mode: health.connected ? "live" : "simulated", t3: health });
+    }
+    if (url.pathname === "/api/setup") return json(res, 200, await detectSetup(mcp));
+    if (url.pathname === "/api/estimate" && req.method === "POST") {
+      const { recipeId, brief } = await bodyJson(req);
+      const recipe = getRecipe(recipeId);
+      if (!recipe) return json(res, 404, { error: "Unknown workflow" });
+      return json(res, 200, estimateRun(recipe, brief || ""));
+    }
+    if (url.pathname === "/api/run" && req.method === "POST") {
+      const { recipeId, brief, rounds } = await bodyJson(req);
+      const health = await mcp.healthCheck();
+      const mode = health.connected ? "live" : "simulated";
+      const result = await runRecipe({
+        recipeId, brief, mode,
+        mcpClient: mode === "live" ? mcp : null,
+        requestedRounds: Math.max(1, Math.min(5, Number(rounds) || 1)),
+      });
+      if (result.status === "completed") {
+        const entry = await log.add({
+          brief,
+          recipeName: result.recipeName,
+          recommendations: result.laneClaims.map((l) => ({
+            provider: l.provider, role: l.role,
+            summary: (l.claims || []).map((c) => `${c.topic}: ${c.stance}`).join("; ") || l.text.slice(0, 160),
+          })),
+          synthesis: result.synthesis,
+          disagreements: result.disagreements,
+        });
+        result.decisionId = entry.id;
+      }
+      return json(res, 200, result);
+    }
+    if (url.pathname === "/api/decisions" && req.method === "GET") return json(res, 200, { entries: await log.list() });
+    if (url.pathname === "/api/decisions" && req.method === "POST") {
+      const { id, finalCall, outcome } = await bodyJson(req);
+      const updated = await log.update(id, { finalCall, outcome });
+      if (!updated) return json(res, 404, { error: "Entry not found" });
+      return json(res, 200, updated);
+    }
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      const html = await readFile(join(root, "public", "index.html"), "utf8");
+      res.writeHead(200, { "content-type": "text/html" });
+      return res.end(html);
+    }
+    return json(res, 404, { error: "Not found" });
+  } catch (err) {
+    return json(res, 500, { error: err.message });
+  }
+});
+
+server.listen(PORT, () => console.log(`Maestro running at http://localhost:${PORT}`));

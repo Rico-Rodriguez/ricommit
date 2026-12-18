@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maestro — one brief in, one answer out</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f6f4ef; color: #23201b; }
+  header { background: #23201b; color: #f6f4ef; padding: 20px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;}
+  header h1 { margin: 0; font-size: 26px; }
+  header p { margin: 4px 0 0; opacity: .8; font-size: 14px; }
+  .badge { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .badge.demo { background: #e8b13a; color: #23201b; }
+  .badge.live { background: #3f9e63; color: #fff; }
+  nav { display:flex; gap:8px; padding: 14px 24px 0; flex-wrap:wrap;}
+  nav button { border:1px solid #d8d2c4; background:#fff; padding:8px 16px; border-radius:999px; cursor:pointer; font-size:14px;}
+  nav button.active { background:#23201b; color:#fff; }
+  main { padding: 20px 24px 48px; max-width: 980px; margin: 0 auto; }
+  .cards { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:14px; }
+  .card { background:#fff; border:1px solid #e2ddd0; border-radius:14px; padding:16px; cursor:pointer; }
+  .card.selected { border-color:#23201b; box-shadow: 0 0 0 2px #23201b inset; }
+  .card h3 { margin:0 0 6px; font-size:17px; }
+  .card p { margin:0; font-size:14px; color:#5c574c; }
+  .card .cap { margin-top:10px; font-size:12px; font-weight:600; color:#8a6d1d; }
+  textarea { width:100%; min-height:110px; border:1px solid #d8d2c4; border-radius:12px; padding:12px; font-size:15px; font-family:inherit; background:#fff;}
+  .panel { background:#fff; border:1px solid #e2ddd0; border-radius:14px; padding:16px; margin-top:16px; }
+  .panel h3 { margin-top:0; }
+  button.primary { background:#23201b; color:#fff; border:none; padding:12px 22px; border-radius:10px; font-size:15px; cursor:pointer; }
+  button.primary:disabled { opacity:.45; cursor:default; }
+  .lane { border-left:4px solid #d8d2c4; padding:8px 12px; margin:10px 0; background:#fbfaf7; border-radius:0 10px 10px 0;}
+  .lane b { text-transform: capitalize; }
+  .disagree { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .disagree > div { background:#fdf3e3; border:1px solid #ecd9ac; border-radius:10px; padding:10px; font-size:14px;}
+  .agree { background:#eef6ee; border:1px solid #cfe3cf; border-radius:10px; padding:10px; font-size:14px; margin:8px 0;}
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { border-bottom:1px solid #eee7d8; padding:8px 6px; text-align:left; vertical-align:top;}
+  input[type=text] { width:100%; padding:8px; border:1px solid #d8d2c4; border-radius:8px; font-family:inherit;}
+  .muted { color:#5c574c; font-size:14px; }
+  .hidden { display:none; }
+  .ok { color:#2e7d46; font-weight:600; } .no { color:#b3541e; font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Maestro</h1>
+    <p>One brief in. Your helpers work it together. One clear answer out.</p>
+  </div>
+  <span id="modeBadge" class="badge demo">Checking connection…</span>
+</header>
+<nav>
+  <button data-view="run" class="active">New task</button>
+  <button data-view="log">Decision log</button>
+  <button data-view="usage">Usage</button>
+  <button data-view="setup">Setup</button>
+</nav>
+<main>
+  <section id="view-run">
+    <h2>Pick a workflow</h2>
+    <div class="cards" id="recipeCards"></div>
+    <h2 style="margin-top:26px">Your brief</h2>
+    <textarea id="brief" placeholder="Describe what you need, in your own words. Example: Should I take the new job offer or stay where I am?"></textarea>
+    <div class="panel" id="estimatePanel">
+      <h3>Before you run — usage preview</h3>
+      <div id="estimateBody" class="muted">Pick a workflow and write a brief to see exactly what a run will use, and its round limit.</div>
+      <p style="margin-top:14px">
+        <label class="muted">Rounds: <input type="number" id="rounds" value="1" min="1" max="5" style="width:60px; padding:6px;"></label>
+        <button class="primary" id="runBtn" disabled>Run it</button>
+      </p>
+      <p class="muted">The round limit is hard: if you ask for more rounds than a workflow allows, Maestro stops before anything runs. No runaway loops, ever.</p>
+    </div>
+    <div class="panel hidden" id="resultPanel">
+      <h3>Result</h3>
+      <div id="laneStatus"></div>
+      <h4>The answer</h4>
+      <p id="synthesis"></p>
+      <h4>Where your helpers disagreed</h4>
+      <div id="disagreements"></div>
+      <h4>Where they agreed</h4>
+      <div id="agreements"></div>
+      <h4>Your call</h4>
+      <p class="muted">This run is already saved in your decision log. Record what you decided:</p>
+      <input type="text" id="finalCall" placeholder="Your final decision">
+      <input type="text" id="outcome" placeholder="Outcome (you can fill this in later)" style="margin-top:8px">
+      <p><button class="primary" id="saveCall">Save to decision log</button></p>
+    </div>
+  </section>
+
+  <section id="view-log" class="hidden">
+    <h2>Decision log</h2>
+    <p class="muted">Every run is saved here: the brief, who recommended what, and your final call.</p>
+    <div class="panel"><table id="logTable"><thead><tr><th>Date</th><th>Brief</th><th>Workflow</th><th>Recommendations</th><th>Your call</th><th>Outcome</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="view-usage" class="hidden">
+    <h2>Usage &amp; limits</h2>
+    <div class="panel" id="usagePanel"><p class="muted">Run a task to see its usage here. Every workflow shows its estimate before it runs, and its hard round limit can never be exceeded.</p></div>
+  </section>
+
+  <section id="view-setup" class="hidden">
+    <h2>Setup check</h2>
+    <p class="muted">Maestro only calls something ready when it has actually found and verified it on this machine.</p>
+    <div class="panel" id="setupPanel">Checking…</div>
+  </section>
+</main>
+<script>
+let selected = null, lastRun = null, lastEstimate = null;
+const $ = (id) => document.getElementById(id);
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  ["run","log","usage","setup"].forEach(v => $("view-"+v).classList.toggle("hidden", v !== b.dataset.view));
+  if (b.dataset.view === "log") loadLog();
+  if (b.dataset.view === "setup") loadSetup();
+});
+
+async function init() {
+  const health = await (await fetch("/api/health")).json();
+  const badge = $("modeBadge");
+  if (health.mode === "live") { badge.textContent = "Live — connected to your helpers"; badge.className = "badge live"; }
+  else { badge.textContent = "Demo mode — simulated helpers (nothing is connected yet)"; badge.className = "badge demo"; }
+  const { recipes } = await (await fetch("/api/recipes")).json();
+  $("recipeCards").innerHTML = recipes.map(r =>
+    `<div class="card" data-id="${r.id}"><h3>${r.name}</h3><p>${r.tagline}</p><div class="cap">Hard limit: ${r.roundCap} round(s) · Helpers: ${[...new Set(r.steps.map(s=>s.provider))].join(", ")}</div></div>`).join("");
+  document.querySelectorAll(".card").forEach(c => c.onclick = () => {
+    document.querySelectorAll(".card").forEach(x => x.classList.remove("selected"));
+    c.classList.add("selected"); selected = c.dataset.id; refreshEstimate();
+  });
+}
+async function refreshEstimate() {
+  if (!selected) return;
+  const brief = $("brief").value;
+  lastEstimate = await (await fetch("/api/estimate", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ recipeId: selected, brief }) })).json();
+  $("estimateBody").innerHTML =
+    `<b>${lastEstimate.recipeName}</b> · Helpers: ${lastEstimate.lanesUsed.join(", ")}<br>` +
+    lastEstimate.steps.map(s => `• ${s.role} (${s.provider}) — about ${s.estTokens.toLocaleString()} units of usage`).join("<br>") +
+    `<br><b>Per round:</b> about ${lastEstimate.perRoundTokens.toLocaleString()} · <b>Absolute maximum (all ${lastEstimate.roundCap} rounds):</b> ${lastEstimate.maxTokens.toLocaleString()}<br><span class="muted">${lastEstimate.note}</span>`;
+  $("runBtn").disabled = !brief.trim();
+  renderUsage();
+}
+$("brief").addEventListener("input", refreshEstimate);
+
+$("runBtn").onclick = async () => {
+  $("runBtn").disabled = true; $("runBtn").textContent = "Working…";
+  const res = await fetch("/api/run", { method:"POST", headers:{"content-type":"application/json"},
+    body: JSON.stringify({ recipeId: selected, brief: $("brief").value, rounds: Number($("rounds").value || 1) }) });
+  const run = await res.json();
+  $("runBtn").disabled = false; $("runBtn").textContent = "Run it";
+  $("resultPanel").classList.remove("hidden");
+  if (run.status === "capped") {
+    $("laneStatus").innerHTML = ""; $("synthesis").textContent = run.message;
+    $("disagreements").innerHTML = ""; $("agreements").innerHTML = ""; lastRun = null; return;
+  }
+  lastRun = run;
+  $("laneStatus").innerHTML = run.lanes.map(l =>
+    `<div class="lane"><b>${l.provider}</b> · ${l.role} · Round ${l.round} · ${l.simulated ? "simulated" : "live"}<br><span class="muted">${l.text}</span></div>`).join("");
+  $("synthesis").textContent = run.synthesis;
+  $("disagreements").innerHTML = run.disagreements.length ? run.disagreements.map(d =>
+    `<p><b>${d.topic}</b></p><div class="disagree">${d.positions.map(p => `<div><b>${p.provider}</b> (${p.role})<br>${p.stance}<br><span class="muted">${p.detail}</span></div>`).join("")}</div>`).join("")
+    : "<p class='muted'>No disagreements — your helpers lined up on everything.</p>";
+  $("agreements").innerHTML = run.agreements.length ? run.agreements.map(a =>
+    `<div class="agree"><b>${a.topic}:</b> ${a.stance} <span class="muted">(${a.providers.join(" + ")})</span></div>`).join("") : "<p class='muted'>None recorded.</p>";
+  renderUsage();
+};
+function renderUsage() {
+  if (!lastEstimate) return;
+  $("usagePanel").innerHTML =
+    `<p><b>${lastEstimate.recipeName}</b></p>
+     <p>Estimated per round: about ${lastEstimate.perRoundTokens.toLocaleString()} units · Hard round limit: ${lastEstimate.roundCap} · Absolute maximum: ${lastEstimate.maxTokens.toLocaleString()} units</p>` +
+    (lastRun ? `<p>Last run actually used: ${lastRun.tokensUsed.toLocaleString()} units over ${lastRun.roundsRun} round(s) (${lastRun.mode} mode).</p>` : `<p class="muted">No runs yet this session.</p>`);
+}
+$("saveCall").onclick = async () => {
+  if (!lastRun?.decisionId) return;
+  await fetch("/api/decisions", { method:"POST", headers:{"content-type":"application/json"},
+    body: JSON.stringify({ id: lastRun.decisionId, finalCall: $("finalCall").value, outcome: $("outcome").value }) });
+  $("saveCall").textContent = "Saved ✓";
+};
+async function loadLog() {
+  const { entries } = await (await fetch("/api/decisions")).json();
+  document.querySelector("#logTable tbody").innerHTML = entries.map(e =>
+    `<tr><td>${new Date(e.date).toLocaleString()}</td><td>${e.brief}</td><td>${e.recipeName}</td><td>${e.recommendations.map(r => `<b>${r.provider}</b> (${r.role}): ${r.summary}`).join("<br>")}</td><td>${e.finalCall || "—"}</td><td>${e.outcome || "—"}</td></tr>`).join("") || "<tr><td colspan='6' class='muted'>No runs yet.</td></tr>";
+}
+async function loadSetup() {
+  const s = await (await fetch("/api/setup")).json();
+  $("setupPanel").innerHTML =
+    `<p><b>T3 Code</b> (the free app Maestro works through): ${s.t3Code.found ? '<span class="ok">Found on this machine</span>' : '<span class="no">Not found yet</span>'} · Connection: ${s.t3Code.connected ? '<span class="ok">Verified</span>' : '<span class="no">Not verified</span>'}<br><span class="muted">${s.t3Code.reason || ""}</span></p>` +
+    s.helpers.map(h => `<p><b>${h.name}</b>: ${h.found ? '<span class="ok">Found</span>' : '<span class="no">Not found yet</span>'} · Sign-in: ${h.signIn}</p>`).join("") +
+    (s.nextSteps.length ? `<h4>Next steps</h4>${s.nextSteps.map(n => `<p>• ${n}</p>`).join("")}` : `<p class="ok">Everything is ready.</p>`);
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+// Recipes as data. Each recipe defines lanes (which helper does which step),
+// a hard round cap, and per-step usage estimates used by the quota preview.
+// No coding language here on purpose: these are plain-English workflows.
+
+export const PROVIDERS = {
+  claude: { id: "claude", name: "Claude", cli: "claude", style: "Careful, structured, phased" },
+  gemini: { id: "gemini", name: "Gemini", cli: "gemini", style: "Fast, broad, big-picture" },
+  codex: { id: "codex", name: "Codex", cli: "codex", style: "Practical, automation-first" },
+};
+
+export const RECIPES = [
+  {
+    id: "second-opinion",
+    name: "Second Opinion",
+    tagline: "You have an answer. Get an independent one, then a merged call.",
+    roundCap: 2,
+    steps: [
+      { id: "primary", provider: "claude", role: "Primary answer", estTokens: 2200,
+        prompt: "Answer this brief directly and completely: {brief}" },
+      { id: "second", provider: "gemini", role: "Independent second opinion", estTokens: 2200,
+        prompt: "Without seeing any other answer, give your own independent take on: {brief}" },
+      { id: "synthesis", provider: "claude", role: "Synthesis", estTokens: 1800, synthesis: true,
+        prompt: "Merge the two takes on '{brief}'. Keep what they agree on, flag what they don't, and make one clear recommendation." },
+    ],
+  },
+  {
+    id: "draft-critique-revise",
+    name: "Draft → Critique → Revise",
+    tagline: "A first draft, a tough critique, and a stronger final version.",
+    roundCap: 3,
+    steps: [
+      { id: "draft", provider: "claude", role: "Draft", estTokens: 2600,
+        prompt: "Write a strong first draft for: {brief}" },
+      { id: "critique", provider: "gemini", role: "Critique", estTokens: 1600, critique: true,
+        prompt: "Critique this draft hard: weak spots, missing pieces, anything unclear. Draft: {previous}" },
+      { id: "revise", provider: "claude", role: "Revise", estTokens: 2600,
+        prompt: "Revise the draft using the critique. Brief: {brief}. Draft: {draft}. Critique: {critique}" },
+      { id: "synthesis", provider: "codex", role: "Final polish check", estTokens: 1200, synthesis: true,
+        prompt: "Check the revised draft for '{brief}' against the critique. Confirm what was fixed and name anything still missing." },
+    ],
+  },
+  {
+    id: "research-second-synthesis",
+    name: "Research → Second Opinion → Synthesis",
+    tagline: "Gather the facts, challenge them, then get one clear summary.",
+    roundCap: 3,
+    steps: [
+      { id: "research", provider: "gemini", role: "Research", estTokens: 3200,
+        prompt: "Research this thoroughly and lay out the key facts, options, and trade-offs: {brief}" },
+      { id: "second", provider: "claude", role: "Second opinion on the research", estTokens: 2200,
+        prompt: "Review this research on '{brief}' for gaps, weak claims, and missing angles: {previous}" },
+      { id: "synthesis", provider: "claude", role: "Synthesis", estTokens: 2000, synthesis: true,
+        prompt: "Turn the research and the second opinion on '{brief}' into one clear, decision-ready summary." },
+    ],
+  },
+  {
+    id: "red-team",
+    name: "Red Team My Plan",
+    tagline: "Two helpers try to break your plan before reality does.",
+    roundCap: 2,
+    steps: [
+      { id: "attack-a", provider: "gemini", role: "Red team — risks & failure modes", estTokens: 2000,
+        prompt: "Attack this plan. Where does it fail, what's underestimated, what breaks first? Plan: {brief}" },
+      { id: "attack-b", provider: "claude", role: "Red team — assumptions check", estTokens: 2000,
+        prompt: "Attack the assumptions behind this plan. What is being taken for granted? Plan: {brief}" },
+      { id: "synthesis", provider: "codex", role: "Synthesis — what to fix first", estTokens: 1600, synthesis: true,
+        prompt: "From both attacks on '{brief}', list the fixes in priority order and say whether the plan survives." },
+    ],
+  },
+  {
+    id: "meeting-prep",
+    name: "Meeting Prep",
+    tagline: "Walk in ready: background, talking points, and likely questions.",
+    roundCap: 2,
+    steps: [
+      { id: "background", provider: "gemini", role: "Background brief", estTokens: 2400,
+        prompt: "Prepare background for this meeting: context, the people/topic involved, what matters most. Meeting: {brief}" },
+      { id: "points", provider: "claude", role: "Talking points & likely questions", estTokens: 2000,
+        prompt: "From this background, write talking points and the tough questions likely to come up, with suggested answers. Meeting: {brief}. Background: {previous}" },
+      { id: "synthesis", provider: "claude", role: "One-page prep sheet", estTokens: 1400, synthesis: true,
+        prompt: "Condense the prep for '{brief}' into a one-page sheet: goal, 3 key points, questions to expect, questions to ask." },
+    ],
+  },
+];
+
+export function getRecipe(id) {
+  return RECIPES.find((r) => r.id === id) || null;
+}
+
+export function fillPrompt(template, brief, outputs) {
+  let out = template.replaceAll("{brief}", brief);
+  const ids = Object.keys(outputs);
+  out = out.replaceAll("{previous}", ids.length ? outputs[ids[ids.length - 1]] : "");
+  for (const [k, v] of Object.entries(outputs)) out = out.replaceAll(`{${k}}`, v);
+  return out;
+}
