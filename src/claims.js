@@ -17,8 +17,8 @@
 // answer counts; anything malformed inside it makes the lane unparsed
 // (null), never silently dropped.
 const MAX_CLAIMS = 5;
-const MAX_TOPIC_CHARS = 80;
-const MAX_STANCE_CHARS = 40;
+const MAX_TOPIC_CHARS = 120;
+const MAX_STANCE_CHARS = 80;
 
 export function parseClaims(raw) {
   const text = String(raw || "");
@@ -45,7 +45,12 @@ export function parseClaims(raw) {
   for (const line of rest.split("\n")) {
     const t = line.trim();
     if (t === "") continue;
-    const mm = t.match(/^[-*]\s*([^|]+)\|([^|]+)\|?(.*)$/);
+    // Web-chat helpers (Reddit-check run, Dec 19, 2026) naturally emit
+    // plain "topic | stance" lines without the "- " bullet, with blank
+    // lines between them, and stances longer than a few words. All
+    // three real lanes were unparsed for exactly those deviations.
+    // Accept the plain form; a line with no "|" is still junk.
+    const mm = t.match(/^(?:[-*]\s*)?([^|]+)\|([^|]+)\|?(.*)$/);
     if (!mm) return { text: text.trim(), claims: null }; // junk after the header = not a clean block
     const topic = mm[1].trim().toLowerCase();
     const stance = mm[2].trim().toLowerCase();

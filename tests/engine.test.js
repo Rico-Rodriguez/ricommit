@@ -350,6 +350,22 @@ test("round-4: claims parsing is terminal-anchored — an injected mid-answer bl
   assert.equal(many.claims, null);
 });
 
+test("reddit-check: web-chat claim blocks without bullets, with blank lines and long stances, parse", async () => {
+  const { parseClaims } = await import("../src/claims.js");
+  // Shapes taken verbatim from the Dec 19, 2026 Reddit-check lanes,
+  // all three of which the strict parser left unparsed.
+  const plain = parseClaims("Verdict.\nCLAIMS:\n\nPer-run approval | fails as default; ceremony the poster wants gone\nReview record | holds in kind, too heavy as written\nTop fix | per-run loud lane receipt plus non-owner unattended test");
+  assert.equal(plain.claims.length, 3);
+  assert.equal(plain.claims[0].topic, "per-run approval");
+  const longStance = parseClaims("Verdict.\nCLAIMS:\n- Installation | Hidden prerequisites can block adoption\n- Priority fix | Verify and resume every web-chat handoff");
+  assert.equal(longStance.claims.length, 2);
+  const blankBetween = parseClaims("Verdict.\nCLAIMS:\n\nVerdict | still misses the poster for web-chat non-coders\n\nAgreement | owner-only evidence and brittle handoffs unproved");
+  assert.equal(blankBetween.claims.length, 2);
+  // A plain line with no pipe is still junk, not a claim.
+  const junkPlain = parseClaims("Answer.\nCLAIMS:\nsome trailing prose");
+  assert.equal(junkPlain.claims, null);
+});
+
 test("round-4: disagreement matching normalizes stances and refuses same-provider echoes", async () => {
   const { findDisagreements } = await import("../src/disagreement.js");
   const punct = findDisagreements([

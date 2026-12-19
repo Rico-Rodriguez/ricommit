@@ -666,3 +666,45 @@ attackers recommended. Shipped:
   program > liaison > web ranking now applies only when several
   routes to the same helper exist. README gained "The normal setup".
 - Tests 60 → 63.
+
+## Dec 19, 2026 (early morning, overnight loop cycle 1) — Reddit-check folded in, claims parser fixed
+
+The Reddit-check run (plan e39ca709e472, decision 2bc17df2, completed
+about 00:00 HST Dec 19, full record in the host's run records under
+ricommit-live-test/reddit-check/) attacked the proposition "Ricommit,
+as re-aimed, solves the Reddit poster's problem for a non-technical
+user whose only helpers are web chats." All three web lanes (ChatGPT
+risks, Claude assumptions, Gemini judge) converged: still misses the
+poster. The design answers the thread's ask; the web-chat delivery
+path is unproven, and silent lane failure is the core risk. The
+judge's single highest-leverage fix — a verified per-lane delivery
+receipt with loud top-of-answer degradation, backed by resumable
+handoff state — is NOT built in this cycle; it remains the top open
+item, recorded here so it is not lost.
+
+One finding from that run was immediately fixable in code: all three
+lanes returned CLAIMS blocks the strict parser rejected (plain lines
+without the "- " bullet, blank lines between claims, stances longer
+than 40 characters), so collect computed 0 disagreements / 0
+agreements and listed every lane as unparsed. The substance survived
+in the judge's text, but the parser tolerated none of the deviations
+web chats naturally produce.
+
+Fix shipped in this cycle:
+- `src/claims.js`: the bullet prefix is now optional, blank lines in
+  the block were already skipped and stay skipped, and the caps are
+  raised to match real web-chat output (topic 120 chars, stance 80).
+  A terminal line with no "|" is still junk and still leaves the lane
+  unparsed; terminal anchoring, the 5-claim cap, and the injected
+  mid-answer block protections are unchanged.
+- Verified against the real evidence: re-running the parser over the
+  three untouched Reddit-check lane files now parses 5 claims from
+  each (previously 0 from all three).
+- Tests 63 → 64, including a regression test using the exact claim
+  shapes from those lanes.
+
+Codex quota / T3 note for this cycle: the overnight loop's T3 Codex
+lane was not run in this cycle; the cycle was done as direct repo
+work, which the run instructions allow when a lane is not used.
+The Codex pool level was therefore not observed in the T3 picker in
+this cycle — do not read this entry as a quota check.
