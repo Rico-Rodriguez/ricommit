@@ -163,3 +163,11 @@ Defaults follow the stakes: critique, synthesis, red team, and second-opinion ch
 - **Ask at decision points, early, with the exact ask** — one code, one choice — and everything else already done. Never hand the user a step you can do yourself.
 - **Never substitute silently.** A different delivery method, surface, scope, or storage location is a new decision for the user, not a workaround. Persistence applies to routes within the approved plan, never to the plan's terms.
 - **Report the chain.** The run record states what failed, in what order, and what fixed it.
+
+## Field playbook (running lanes on real surfaces)
+
+- A helper app that opens crashed gets relaunched, not reported as a blocker.
+- Evidence attaches through the OS real file dialog in a computer-use window; browser-automation uploads can fail silently. Confirm the attachment is visible before sending.
+- Capture answers by having the helper write its answer verbatim to a file in a known folder, then fetch the file. A lane is done only when its output is in a file you hold.
+- An approved plan covers the whole run — never stop between lanes to re-ask. Mid-run asks are only for what only the user can provide (sign-in code, biometric), once, with everything else done.
+- Label weaker evidence (pasted vs attached) inside the packet so synthesis can weigh it.

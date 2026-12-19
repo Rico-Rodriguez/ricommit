@@ -438,3 +438,15 @@ fails — work the chain, ask at the right moments") and are
 mirrored in skill/SKILL.md: climb before concluding, ask early
 with the exact ask, never substitute silently, never hand the
 work back, report the chain.
+
+## Dec 18, 2026 (late) — the loop completed, and the field playbook it produced
+
+The V3 red-team loop COMPLETED (decision log 4991b461): ChatGPT risks lane with real attachments (executed the page JS, returned a PDF teardown + consent-test HTML), Claude assumptions lane (attempt 2 canonical, abridgement disclosed), Gemini synthesis in Antigravity (Helium High, deepest on the owner's plan). Synthesis verdict: V3 does not survive as a public install pitch; survives as a labeled early preview after P0/P1 fixes. Owner decision (Dec 18, 2026): the "no end-to-end install run yet" item is NOT a launch blocker — the hand-driven loop, with its failures fixed and documented, is the current state of the art; fix the other items (fake consent demo, silent Copied bug, cost/copy overclaims).
+
+What the run taught about operating real surfaces (the babysitting failure modes, and the route that worked for each):
+1. A lane app can open crashed (Antigravity served a dead internal page). Relaunch it; do not report the lane blocked.
+2. Browser-automation file uploads fail SILENTLY (no chip, no error). The working route is a computer-use window + the OS real file dialog; verify the attachment chip before sending.
+3. Clipboard capture across sessions is blocked by the device guard, and big local store files (a 688 KB conversation .db) can fail upload while small files pass. Working capture route: ask the helper, in its own chat, to write its answer verbatim to a file in a known folder, then fetch that file. A lane is not done until its output sits in a file you hold.
+4. Composer focus can refuse clicks and go stale repeatedly (Antigravity). A coordinate click in the input's lower area worked; state (attachments, typed text) survives session restarts — re-activate and continue instead of starting over.
+5. Plan approval covers the WHOLE loop. Lane-to-lane transitions need no new asks. Stopping mid-loop to re-ask is the product failing, not caution. The only mid-run asks allowed are things only the user can provide (a sign-in code, a biometric touch), asked once, with everything else already done.
+6. When a helper's evidence is weaker than another's (abridged paste vs executed file), say so in the packet — the synthesis lane weighted it correctly and discarded the artifact finding on its own.

@@ -143,5 +143,47 @@
     "disagreementCount": 4,
     "finalCall": "",
     "outcome": ""
+  },
+  {
+    "id": "bfa32dd8-b4bd-4a66-adfc-0f08812db141",
+    "date": "2026-12-18T23:51:08.255Z",
+    "brief": "Red-team the Ricommit landing page (Landing V3, the live-simulation version). Plan a2211db55bbc, approved by the owner under the Step 0 flow.",
+    "recipeName": "Red Team",
+    "recommendations": [
+      "attack-b (Claude web free, assumptions): completed in two disclosed attempts - upload failed silently; attempt 2 evidence was complete copy + condensed CSS + JS timeline summary, not byte-entire. Findings stand (keyboard-unreachable approval button, ~6.5s readable answer, install-sentence contradiction).",
+      "attack-a (Codex, ChatGPT app on PC): BLOCKED, never executed - PC WSL-to-Windows interop wedged, proven by a whoami.exe control test. Not substituted.",
+      "synthesis (Gemini, Antigravity app): NOT RUN - waits on attack-a by the approved plan design."
+    ],
+    "synthesis": "Not run.",
+    "disagreementCount": 0,
+    "finalCall": "Owner stopped the run after the failure pattern became clear.",
+    "outcome": "stopped_by_owner - failure list folded into AUDIT.md; health-check hang fixed (local 9e0df9b) and pushed (GitHub master 0bc6468)."
+  },
+  {
+    "id": "4991b461-ac55-4a84-beaf-c7495c18ec30",
+    "date": "2026-12-19T01:32:15.558Z",
+    "brief": "Red-team the Ricommit landing page (Landing V3, the live-simulation version). Attack whether the page actually does its job for a non-technical visitor; artifacts requested; synthesis rules on fixes and survival.",
+    "recipeName": "Red Team My Plan",
+    "recommendations": [
+      {
+        "provider": "chatgpt",
+        "role": "Red team — risks & failure modes",
+        "summary": "V3 survives only as labeled early preview; install pitch does not. Critical: Not now still starts the demo (auto-approves at 8.3s); install unproven; invented $16,500 counter-offer; 6.5s answer window; Copied can be false. Artifacts: PDF teardown + consent-test HTML."
+      },
+      {
+        "provider": "claude",
+        "role": "Red team — assumptions check",
+        "summary": "9 assumption attacks incl. hero/install contradiction, tabindex=-1 approval, timing math (answer 25.0s, reset 31.5s), no aria-live, fonts without display=swap. Evidence abridged on attempt 2 (disclosed); its inert-IIFE finding later ruled a paste artifact by synthesis."
+      },
+      {
+        "provider": "gemini",
+        "role": "Synthesis — what to fix first",
+        "summary": "Hold public pitch. P0: honest maturity card; URL-install trust + cost precision; remove fake auto-approval; fix silent Copied bug. P1: checkable two-bid demo script. P3: one real end-to-end install run + first-visit test before wider launch."
+      }
+    ],
+    "synthesis": "No as a public install pitch. Yes as a clearly labeled early preview once P0 and P1 are fixed. Hold broader launch claims until the P3 live setup proof passes.",
+    "disagreementCount": 3,
+    "finalCall": "Hold the public install pitch; V3 ships only as labeled early preview after P0/P1 fixes.",
+    "outcome": "completed_rerun_dec18"
   }
 ]

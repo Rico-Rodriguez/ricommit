@@ -271,3 +271,11 @@ is packet discipline:
   artifact plus the call.
 - The decision log records attachment names and kinds — never their
   contents.
+
+## Field playbook — running lanes on real surfaces (learned Dec 18, 2026)
+
+- If a helper app opens broken or crashed, relaunch it before concluding anything is blocked.
+- Attach evidence through the OS real file dialog in a computer-use window; browser-automation uploads can fail with no error and no attachment. Always confirm the attachment is visibly attached before sending.
+- To capture a helper's answer: the reliable route is asking the helper to write its answer verbatim to a file in a known folder, then fetching that file. Clipboard paste across sessions may be blocked; a lane counts as done only when its output is in a file you hold.
+- An approved plan covers the whole run. Do not stop between lanes to ask again. Mid-run, ask the user only for what only they can give (a sign-in code, a biometric touch) — once, with everything else already in place.
+- If one lane's evidence is weaker (pasted text instead of a real file), label that inside the packet you hand to the next lane, so the synthesis can weigh it.
