@@ -520,3 +520,26 @@ transport lessons stopped being advice and became mechanisms:
    surface is now "re-staff the duty," enforced by the tool.
 4. Tests: 36/36 (4 new — capture in plan, mid-run flag + warning + hash
    binding, CLI refusal/acceptance, capture instruction in lane prompts).
+
+## Dec 18, 2026 (night, final) — troubles annotated, access explained
+
+Two owner-ordered additions:
+- **TROUBLESHOOTING.md** — every failure mode from the Dec 18 runs,
+  annotated symptom / cause / remedy: silent browser uploads, failed
+  file grants, the 4 KiB paste cap, blocked clipboards, the .db
+  extension transfer block (copy + rename to .txt), expiring control
+  sessions, approvals that never reach the user, stale elements and
+  coordinate clicks, overlay-blocked windows, flapping shell bridges,
+  wedged WSL interop (the whoami.exe control test), RDP displacement,
+  CLI stdin hangs, credit-pool vs plan confusion, paywalled deep tiers,
+  cross-surface account splits, model-name churn, email-code and
+  passkey sign-ins, non-scrolling live chats, the Pages certificate
+  stall, proxy-polluted DNS, and snapshot-push limits. Closes with the
+  meta-rule: the unforgivable version of every failure is the silent
+  one.
+- **ACCESS.md** — the plain-words explainer the owner asked for: how an
+  agent should have access (helper's own program, MCP bridge,
+  agent-to-agent, shell/WSL route, computer use, RDP last), what each
+  route needs from the user, and what Ricommit never needs. Step 0 in
+  AGENT_GUIDE.md and skill/SKILL.md now requires explaining access
+  from ACCESS.md BEFORE the staffing questions.

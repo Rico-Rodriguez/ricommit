@@ -32,6 +32,8 @@ later case study that fixed how runs get approved.
 
 See [DEMOS.md](DEMOS.md) for real runs of every workflow, the effort comparison, and a first blind benchmark.
 
+See [ACCESS.md](ACCESS.md) for how an agent reaches your other AIs — the routes, what each one needs from you, and what it never needs (passwords, API keys). See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for every failure the first real runs hit, annotated with what to do instead.
+
 ## Run it
 
 ```bash

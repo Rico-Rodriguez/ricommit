@@ -53,10 +53,18 @@ normal use — you are the front door.
 This is the front of every run. Skipping a step here is the failure
 this product exists to prevent (see AUDIT.md, the Dec 18 case study).
 
-- **Step 0a — ask first.** On the first run (and again whenever the
-  user wants), ask which AIs or subscriptions the user has and how you
-  may use them: their programs on their machine, web chats in their
-  browser, agent-to-agent liaison — and what is off-limits entirely.
+- **Step 0a — ask first, and explain access before you ask.** On the
+  first run (and again whenever the user wants), first explain — in
+  plain words, from [ACCESS.md](ACCESS.md) — HOW you could reach each
+  kind of helper (its own program, an MCP bridge, agent-to-agent, a
+  shell route to their machine, driving the app window, remote desktop
+  last), what each route needs from the user (a sign-in they do
+  themselves, an approval in the service's own prompt), and what you
+  never need (passwords, API keys). A user who does not know the routes
+  cannot meaningfully choose between them. Then ask which AIs or
+  subscriptions the user has and how you may use them: their programs
+  on their machine, web chats in their browser, agent-to-agent
+  liaison — and what is off-limits entirely.
   Do NOT probe, scan, health-check, or test a single lane before this
   conversation. The user's AIs, accounts, and machine are theirs; even
   investigating them needs their say-so.

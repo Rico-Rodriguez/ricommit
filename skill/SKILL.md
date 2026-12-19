@@ -31,8 +31,13 @@ First, when connection state is unknown or may have changed, check it:
 node bin/ricommit.mjs health
 ```
 
-**Step 0 — ask before you investigate, and ask before you assign.**
-The user's AIs, accounts, and machine are theirs; even checking what
+**Step 0 — explain access, ask before you investigate, and ask before you assign.**
+Before the first staffing question, explain in plain words (from
+ACCESS.md in the repo) how you could reach each kind of helper — its
+own program, an MCP bridge, agent-to-agent, a shell route to their
+machine, driving the app window, remote desktop last — what each
+needs from the user, and that you never need passwords or API keys.
+Then ask. The user's AIs, accounts, and machine are theirs; even checking what
 they have is something you do with their say-so, not on assumption
 (owner's corrections, Dec 18, 2026 — an agent probed first, assigned
 second, and called the user's tap "approval"; all three steps were
