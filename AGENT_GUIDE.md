@@ -101,19 +101,76 @@ this product exists to prevent (see AUDIT.md, the Dec 18 case study).
 **Delivering files through door 3 — the receipt rule.** A web-chat
 lane has not received an attachment until the helper's own words or
 the visible attachment chip prove it. "Upload attempted" is not
-"delivered": on Dec 18, 2026, file uploads to a web chat through the
-host's browser automation failed silently three times (two file
-types, no error, no chip) while the chat accepted the same content
-pasted as message text in full. The delivery ladder, in order:
-(1) upload the file, then VERIFY the attachment chip is visible
-before sending; (2) if the chip never appears, paste the content as
-message text (long pastes are accepted and are the proven route);
-(3) for content too long for one message, send it in labeled
-consecutive parts in the same chat, then the instruction. Never
-report a lane as having "the full artifact" unless receipt is
+"delivered." The delivery ladder, in order:
+(1) **Computer-use window + the real file dialog — the verified
+route.** Drive the helper's web chat in a window you control with
+real mouse and keys, open its Upload menu, and pick the file in the
+operating system's own file dialog. Verified end-to-end Dec 18,
+2026: a text file and a PNG both attached to a web chat this way,
+chips visible, the helper parsed the text file (128 lines). If the
+controllable window is not signed in to the helper, sign it in
+first — the email-code flow works: enter the account email, then
+ask the user for the one thing only they can give you (the code
+from their inbox) and type it in. One code, one time; the window
+stays signed in after that.
+(2) **Browser-automation upload — known broken, do not rely on it.**
+On Dec 18, 2026, uploads driven through browser automation failed
+silently every time: menu Upload, drag-and-drop, and direct
+file-input assignment — two file types, no chip, no error, and the
+file-picker dialog never appeared. The same automation also failed
+to hand a granted file to its own worker at all. If this is the
+only route you have, treat a missing chip as "not delivered,"
+because it isn't.
+(3) **Paste as message text — fallback for text only.** Long pastes
+are accepted (a ~30 KB message arrived in full) and are proven, but
+images and screenshots cannot be pasted, so paste is a fallback,
+never the plan. For content too long for one message, send labeled
+consecutive parts in the same chat, then the instruction.
+Never report a lane as having "the full artifact" unless receipt is
 verified — the helper stating what it actually received is the
 receipt. If a lane discloses it worked from less than the full
 packet, that disclosure goes in the run record, not in a footnote.
+
+## When a step fails — work the chain, ask at the right moments
+
+A failed step is the start of the work, not the end of it. The
+rules, in order:
+
+1. **Climb before you conclude.** A route is "impossible" only
+   after every door and every delivery method above has actually
+   been tried, and you can name the blocker with evidence (what you
+   tried, what the surface said). One failure is a data point, not
+   a verdict. Dec 18, 2026 case study, the upload chain: browser
+   automation uploads failed silently → the controllable window
+   turned out to be signed out (a different problem wearing the
+   first one's clothes) → signing it in needed a code only the
+   user could provide → with the code entered, the real file
+   dialog attached text AND image files on the first try. Four
+   distinct problems, each hiding behind the previous one. The
+   chain only looks like "uploads don't work" if you stop at the
+   first link.
+2. **Ask the user at decision points — early, with the exact ask.**
+   When the next step needs something only the user can provide or
+   decide — a sign-in code, a login only they can complete, a
+   choice between routes with different trade-offs — ask once,
+   name the single thing needed, and say what it unlocks. Asking
+   is not failing; asking late, after hours of silent flailing, is.
+3. **Never substitute silently.** Changing the delivery method,
+   the surface, the scope, or where the user's files get stored
+   (a cloud drive they didn't name, a different chat than the one
+   approved) is a new decision, not a workaround. Stop, present
+   the failure and the options, and let the user pick. Persistence
+   applies to routes WITHIN the approved plan — never to the
+   plan's terms.
+4. **Never hand the work back.** "You could click it / restart it
+   / check it yourself" is a product failure, every time. If a
+   step genuinely cannot be done without the user, it shrinks to
+   the smallest possible ask (one code, one tap) — stated plainly,
+   with everything else already done.
+5. **Report the chain, not just the outcome.** When something
+   finally works after failing, the run record says what failed,
+   in what order, and what fixed it — so the next agent starts
+   from the map, not from zero.
 
 Setup is yours to perform — but only for lanes the user named in
 Step 0a and approved for use: install what is missing on your machine,

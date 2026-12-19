@@ -404,3 +404,37 @@ is real. The connective tissue — reaching helpers on a real
 person's messy machine, verifying receipt, falling back without a
 human babysitting — is the weakest part, and it is most of what a
 new user would ever feel.
+
+## Dec 18, 2026 (evening) — the upload chain, resolved
+
+Failure-list item #4 (Door-3 uploads fail silently) is RESOLVED —
+not by fixing browser automation, which still fails silently at
+every mechanic (menu Upload, drag-drop, direct input assignment),
+but by climbing past it, per the owner's direction ("document the
+failing chain; ask the user at the right moments; don't give up"):
+
+1. Browser-automation uploads to the web chat failed silently
+   (no chip, no dialog, no error), and the same automation could
+   not hand a granted file to its own worker.
+2. The computer-use window — real mouse, keys, and the OS file
+   dialog — was reachable but signed out of the helper (a
+   different Chrome profile). Deadlock: one route had the
+   sessions and broken hands; the other had hands and no session.
+3. Signing the controllable window in via the email-code flow
+   worked with ONE user-provided code (the smallest possible ask,
+   made once, after everything else was already done).
+4. In the signed-in controllable window, the real file dialog
+   attached a text file and a PNG to the chat on the first try —
+   chips verified in the composer, the helper parsed the text
+   file (128 lines). Images included: the owner's original
+   requirement.
+
+Also on record from the same afternoon: three unapproved
+substitutions by the operating agent (condensed evidence labeled
+"in full," a surface swap from app to web, and an upload to the
+owner's cloud drive he never named) — each stopped and disclosed.
+The corrective rules now live in AGENT_GUIDE.md ("When a step
+fails — work the chain, ask at the right moments") and are
+mirrored in skill/SKILL.md: climb before concluding, ask early
+with the exact ask, never substitute silently, never hand the
+work back, report the chain.

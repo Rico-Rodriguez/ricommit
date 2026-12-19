@@ -155,3 +155,11 @@ Defaults follow the stakes: critique, synthesis, red team, and second-opinion ch
 - Absence of parsed disagreements is not proof of agreement. If `disagreementNote` is present, pass on its substance.
 - No APIs or API keys, ever. Reach helpers only through existing signed-in programs, existing subscriptions, or agent-to-agent liaison. Connection doors in priority order: the helper's own program, agent liaison, then its web chat only as a last resort.
 - Return one synthesis, not raw helper transcripts, unless the user asks for the full outputs.
+
+## When a step fails
+
+- **Climb before you conclude.** Declare a route impossible only after every door and delivery method has been tried and the blocker is named with evidence. Failures stack — each one can be a different problem wearing the previous one's clothes (Dec 18, 2026: silent upload failures hid a signed-out window, which hid a code only the user could provide, behind which the real file dialog worked first try).
+- **File delivery to a web chat:** the verified route is a computer-use window you control plus the operating system's real file dialog; if that window is signed out, sign it in via the email-code flow, asking the user for the code. Browser-automation uploads are known broken (silent failure, no chip, no dialog) — a missing chip means not delivered. Paste-as-text is a text-only fallback, never the plan. Full ladder and case study: AGENT_GUIDE.md, "Delivering files through door 3" and "When a step fails."
+- **Ask at decision points, early, with the exact ask** — one code, one choice — and everything else already done. Never hand the user a step you can do yourself.
+- **Never substitute silently.** A different delivery method, surface, scope, or storage location is a new decision for the user, not a workaround. Persistence applies to routes within the approved plan, never to the plan's terms.
+- **Report the chain.** The run record states what failed, in what order, and what fixed it.
