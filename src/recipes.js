@@ -20,7 +20,7 @@ export const RECIPES = [
       { id: "second", provider: "gemini", effort: "balanced", role: "Independent second opinion", estTokens: 2200,
         prompt: "Without seeing any other answer, give your own independent take on: {brief}" },
       { id: "synthesis", provider: "claude", effort: "deep", role: "Synthesis", estTokens: 1800, synthesis: true,
-        prompt: "Merge the two takes on '{brief}'. Keep what they agree on, flag what they don't, and make one clear recommendation." },
+        prompt: "Merge the two takes on '{brief}'. Take A (the primary answer): {primary}. Take B (the independent second opinion): {second}. Keep what they agree on, flag what they don't, and make one clear recommendation." },
     ],
   },
   {
@@ -32,11 +32,11 @@ export const RECIPES = [
       { id: "draft", provider: "claude", effort: "balanced", role: "Draft", estTokens: 2600,
         prompt: "Write a strong first draft for: {brief}" },
       { id: "critique", provider: "gemini", effort: "deep", role: "Critique", estTokens: 1600, critique: true,
-        prompt: "Critique this draft hard: weak spots, missing pieces, anything unclear. Draft: {previous}" },
+        prompt: "Critique this draft hard: weak spots, missing pieces, anything unclear. The brief it had to serve: {brief}. Draft: {draft}" },
       { id: "revise", provider: "claude", effort: "balanced", role: "Revise", estTokens: 2600,
         prompt: "Revise the draft using the critique. Brief: {brief}. Draft: {draft}. Critique: {critique}" },
       { id: "synthesis", provider: "codex", effort: "deep", role: "Final polish check", estTokens: 1200, synthesis: true,
-        prompt: "Check the revised draft for '{brief}' against the critique. Confirm what was fixed and name anything still missing." },
+        prompt: "Check the revised draft for '{brief}' against the critique. Original draft: {draft}. Revised draft: {revise}. The critique it had to answer: {critique}. Confirm what was fixed and name anything still missing." },
     ],
   },
   {
@@ -50,7 +50,7 @@ export const RECIPES = [
       { id: "second", provider: "claude", effort: "deep", role: "Second opinion on the research", estTokens: 2200,
         prompt: "Review this research on '{brief}' for gaps, weak claims, and missing angles: {previous}" },
       { id: "synthesis", provider: "claude", effort: "deep", role: "Synthesis", estTokens: 2000, synthesis: true,
-        prompt: "Turn the research and the second opinion on '{brief}' into one clear, decision-ready summary." },
+        prompt: "Turn the research and the second opinion on '{brief}' into one clear, decision-ready summary. The research: {research}. The second opinion on it: {second}." },
     ],
   },
   {
@@ -64,7 +64,7 @@ export const RECIPES = [
       { id: "attack-b", provider: "claude", effort: "deep", role: "Red team — assumptions check", estTokens: 2000,
         prompt: "Attack the assumptions behind this plan. What is being taken for granted? Plan: {brief}" },
       { id: "synthesis", provider: "codex", effort: "deep", role: "Synthesis — what to fix first", estTokens: 1600, synthesis: true,
-        prompt: "From both attacks on '{brief}', list the fixes in priority order and say whether the plan survives." },
+        prompt: "From both attacks on '{brief}', list the fixes in priority order and say whether the plan survives. Attack A (risks and failure modes): {attack-a}. Attack B (assumptions check): {attack-b}." },
     ],
   },
   {
@@ -78,7 +78,7 @@ export const RECIPES = [
       { id: "points", provider: "claude", effort: "balanced", role: "Talking points & likely questions", estTokens: 2000,
         prompt: "From this background, write talking points and the tough questions likely to come up, with suggested answers. Meeting: {brief}. Background: {previous}" },
       { id: "synthesis", provider: "claude", effort: "balanced", role: "One-page prep sheet", estTokens: 1400, synthesis: true,
-        prompt: "Condense the prep for '{brief}' into a one-page sheet: goal, 3 key points, questions to expect, questions to ask." },
+        prompt: "Condense the prep for '{brief}' into a one-page sheet: goal, 3 key points, questions to expect, questions to ask. The background brief: {background}. The talking points and likely questions: {points}." },
     ],
   },
 ];
@@ -87,13 +87,20 @@ export function getRecipe(id) {
   return RECIPES.find((r) => r.id === id) || null;
 }
 
-export function fillPrompt(template, brief, outputs) {
+export function fillPrompt(template, brief, outputs, previous) {
   // Single-pass substitution (round-2 audit fix): the template is scanned
   // once; inserted text (brief, prior outputs) is NEVER rescanned, so
   // placeholders appearing inside user content or helper output stay
   // literal. Unknown placeholders are left untouched.
+  // Self-audit fix (round 4): {previous} is the output of the step that
+  // ran immediately before this one IN THE SAME ROUND, passed in
+  // explicitly by the engine. Deriving it from Object.keys(outputs)
+  // broke in round 2+: updating an existing key preserves insertion
+  // order, so "last" stayed pinned to round 1's final step and later
+  // rounds were fed a stale synthesis as their "previous".
   const ids = Object.keys(outputs);
-  const map = { brief, previous: ids.length ? outputs[ids[ids.length - 1]] : "", ...outputs };
+  const prev = previous !== undefined ? previous : (ids.length ? outputs[ids[ids.length - 1]] : "");
+  const map = { brief, previous: prev, ...outputs };
   return template.replace(/\{([A-Za-z0-9_-]+)\}/g, (m, k) => (k in map ? String(map[k]) : m));
 }
 
@@ -108,9 +115,10 @@ export const PACKET_MINIMUMS = {
   critique: ["brief", "the full draft"],
   revise: ["brief", "the full draft", "the full critique"],
   research: ["brief"],
-  attacker: ["brief", "the plan itself, in full"],
+  "attack-a": ["brief", "the plan itself, in full"],
+  "attack-b": ["brief", "the plan itself, in full"],
   background: ["brief"],
-  sparring: ["brief", "the background brief"],
+  points: ["brief", "the background brief"],
 };
 export function packetMinimum(stepId) {
   return PACKET_MINIMUMS[stepId] || ["brief"];

@@ -32,13 +32,21 @@ export function runHard(bin, args, { timeoutMs = 15000, input = null, stdinIgnor
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, {
       shell: false,
+      // Detached (own process group) on POSIX so a timeout can kill the
+      // whole tree — a shim's grandchild used to survive the kill and
+      // keep spending (or holding pipes) after the lane was declared
+      // dead (round-4 self-audit fix).
+      ...(process.platform !== "win32" ? { detached: true } : {}),
       stdio: [stdinIgnore ? "ignore" : "pipe", "pipe", "pipe"],
       ...(cwd ? { cwd } : {}),
     });
     let stdout = "", stderr = "", settled = false;
     const settle = (fn, val) => { if (!settled) { settled = true; clearTimeout(timer); fn(val); } };
     const timer = setTimeout(() => {
-      try { child.kill("SIGKILL"); } catch {}
+      try {
+        if (process.platform !== "win32" && child.pid) process.kill(-child.pid, "SIGKILL");
+        else child.kill("SIGKILL");
+      } catch { try { child.kill("SIGKILL"); } catch {} }
       const e = new Error(`${bin} timed out after ${timeoutMs}ms`);
       e.code = "RICOMMIT_TIMEOUT"; e.stdout = stdout; e.stderr = stderr; e.timedOut = true;
       settle(reject, e);
@@ -103,8 +111,10 @@ export class CliBackend extends BackendInterface {
 
   async _which() {
     try {
-      const { stdout } = await run("which", [this.driver.bin]);
-      return stdout.trim() || null;
+      // Cross-platform resolver (round-4 fix): POSIX `which` does not
+      // exist on plain Windows; `where` is its counterpart there.
+      const { stdout } = await run(process.platform === "win32" ? "where" : "which", [this.driver.bin]);
+      return stdout.trim().split("\n")[0].trim() || null;
     } catch { return null; }
   }
 
@@ -130,14 +140,17 @@ export class CliBackend extends BackendInterface {
     // Round-3 fixes: a FAILED probe can never certify a sign-in, and the
     // negation covers phrasings like "Not currently logged in" (the
     // round-2 regex required the exact words "not logged in").
-    const negated = /not\b[^.\n]{0,30}logged in|logged out|not authenticated|unauthenticated/i.test(out);
+    // Round-4: also catch "never logged in", "logged in: false",
+    // "no longer logged in", "previously logged in" — the bare
+    // /logged in/ positive used to certify all of them.
+    const negated = /not\b[^.\n]{0,30}logged in|logged out|not authenticated|unauthenticated|never logged in|no longer logged in|previously logged in|logged in\s*[:=]\s*false/i.test(out);
     if (!probeOk) return { connected: false, reason: `${this.provider} sign-in could not be verified (probe failed${negated ? ": not signed in" : ""}).` };
     if (negated) return { connected: false, reason: `${this.provider} is installed but not signed in.` };
     if (this.driver.loginOkPattern.test(out)) return { connected: true, detail: out.trim().slice(0, 120) };
     return { connected: false, reason: `Could not verify ${this.provider} sign-in.` };
   }
 
-  async runStep({ provider, model, effort, role, prompt }) {
+  async runStep({ provider, model, effort, role, prompt, timeoutMs = null }) {
     if (provider !== this.provider) throw new Error(`CliBackend(${this.provider}) only drives ${this.provider}; it cannot run a ${provider} lane.`);
     const bin = await this._which();
     if (!bin) throw new Error(`${this.driver.bin} is not installed on this machine.`);
@@ -148,32 +161,57 @@ export class CliBackend extends BackendInterface {
     const tier = modelFor(provider, effort || "balanced");
     // Try the class's candidate names IN ORDER (round-2 fix: the list was
     // dead code — only the first guess was ever attempted), then ONE
-    // unpinned attempt on the provider default. The fallback retry now
-    // triggers only on a genuine model-rejection message, not on any
-    // error containing the word "model" or "invalid".
+    // unpinned attempt on the provider default. The fallback retry
+    // triggers only on a genuine model-rejection message.
+    //
+    // Round-4 self-audit fixes: all attempts share ONE per-step
+    // deadline (the lane's approved budget — a 3-candidate lane used
+    // to be able to burn 3x the budget in sequence); rejection is
+    // classified on the CLI's STDERR only (stdout can carry echoed
+    // prompt text, which used to trigger false fallbacks); the
+    // modelNote is attached only when a pinned name was actually
+    // attempted and rejected (Codex, which never pins, used to get a
+    // false "the pinned name was rejected" note); and tokens spent on
+    // failed attempts are counted, not dropped.
+    const budgetMs = timeoutMs || this.timeoutMs;
+    const deadline = Date.now() + budgetMs;
     const candidates = [...new Set([model, ...candidatesFor(provider, effort || "balanced")].filter(Boolean))];
-    let lastErr = null;
+    let spentOnFailures = 0;
+    let attempts = 0;
+    let rejectedPin = null;
     for (const m of candidates) {
-      try { return await this._runOnce({ model: m, effort: effort || "balanced", role, prompt }); }
-      catch (e) {
-        lastErr = e;
-        // Round-3 fix: classify on the CLI's own stderr/stdout ONLY.
-        // Node's execFile error message embeds the full command line —
-        // including the user's brief — so testing it let brief text
-        // trigger (or block) the model fallback.
-        if (!MODEL_REJECTED.test(String(e.diagnostic || ""))) throw e;
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error(`${this.label} run failed: step budget of ${Math.round(budgetMs / 1000)}s exhausted across model attempts`);
+      try {
+        attempts++;
+        const r = await this._runOnce({ model: m, effort: effort || "balanced", role, prompt, timeoutMs: remaining });
+        r.tokensUsed += spentOnFailures;
+        if (attempts > 1 || rejectedPin) {
+          r.modelNote = `Requested ${tier.class} class; ${rejectedPin ? `the pinned name "${rejectedPin}" was rejected, so ` : ""}this lane ran on "${m}" after ${attempts} attempt(s). The class label records the request, not a verified model.`;
+        }
+        return r;
+      } catch (e) {
+        spentOnFailures += e.partialTokens || 0;
+        if (!MODEL_REJECTED.test(String(e.stderrText || ""))) throw e;
+        rejectedPin = m;
       }
     }
-    const r = await this._runOnce({ model: null, effort: effort || "balanced", role, prompt });
-    r.modelNote = `Requested ${tier.class} class; the pinned name was rejected, so this lane ran on the provider default model. The class label records the request, not a verified model.`;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error(`${this.label} run failed: step budget of ${Math.round(budgetMs / 1000)}s exhausted across model attempts`);
+    attempts++;
+    const r = await this._runOnce({ model: null, effort: effort || "balanced", role, prompt, timeoutMs: remaining });
+    r.tokensUsed += spentOnFailures;
+    if (rejectedPin) {
+      r.modelNote = `Requested ${tier.class} class; the pinned name "${rejectedPin}" was rejected, so this lane ran on the provider default model. The class label records the request, not a verified model.`;
+    }
     return r;
   }
 
-  async _runOnce({ model, effort, role, prompt }) {
+  async _runOnce({ model, effort, role, prompt, timeoutMs = null }) {
     try {
       const fullPrompt = prompt + CLAIMS_INSTRUCTION;
       const { stdout } = await run(this.driver.bin, this.driver.buildArgs(fullPrompt, { model, effort }), {
-        timeout: this.timeoutMs,
+        timeout: timeoutMs || this.timeoutMs,
         maxBuffer: 4 * 1024 * 1024,
         shell: false,
         // Live-run fix (Dec 18, first Door-1 run): argv-mode drivers must
@@ -205,10 +243,15 @@ export class CliBackend extends BackendInterface {
       // A hard timeout is our own runner's verdict, not CLI output, and is
       // safe (and necessary) to name: a hung lane must say it hung.
       const diagnostic = err.timedOut
-        ? `timed out after ${Math.round(this.timeoutMs / 1000)}s — helper unreachable or hung`
+        ? `timed out after ${Math.round((timeoutMs || this.timeoutMs) / 1000)}s — helper unreachable or hung`
         : (err.stderr || err.stdout || "").toString().trim().slice(0, 400);
       const e2 = new Error(`${this.label} run failed: ${diagnostic || `exit code ${err.code ?? "unknown"}`}`);
       e2.diagnostic = diagnostic;
+      // Round-4: model-rejection classification reads STDERR only
+      // (stdout may echo the prompt, whose text used to trigger false
+      // fallbacks), and partial output still counts toward usage.
+      e2.stderrText = (err.stderr || "").toString();
+      e2.partialTokens = Math.ceil(((err.stdout || "").toString().length) / 4);
       throw e2;
     }
   }

@@ -8,7 +8,19 @@ const EFFORT_SCALE = { quick: 0.5, balanced: 1, deep: 1.8 };
 
 export function estimateRun(recipe, brief = "", { assignments = null, attachments = [] } = {}) {
   const briefTokens = Math.ceil((brief || "").length / 4);
-  const attachTokens = Math.ceil((attachments || []).reduce((n, a) => n + Math.min(String(a.content || "").length, 20000), 0) / 4);
+  // Attachment characters are counted the way the engine actually sends
+  // them (self-audit fix, round 4): per-file cap 20,000 AND the shared
+  // 60,000-character run budget applied in order — the old estimate
+  // applied only the per-file cap and understated nothing while the
+  // plan hash ignored attachments entirely.
+  let budget = 60000;
+  let attachChars = 0;
+  for (const a of attachments || []) {
+    const sent = Math.min(String(a.content || "").length, 20000, Math.max(0, budget));
+    attachChars += sent;
+    budget -= sent;
+  }
+  const attachTokens = Math.ceil(attachChars / 4);
   const steps = recipe.steps.map((s) => {
     const a = (assignments && assignments[s.id]) || {};
     const effort = a.effort || s.effort || "balanced";

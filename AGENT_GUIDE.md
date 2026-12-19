@@ -68,8 +68,8 @@ this product exists to prevent (see AUDIT.md, the Dec 18 case study).
   Do NOT probe, scan, health-check, or test a single lane before this
   conversation. The user's AIs, accounts, and machine are theirs; even
   investigating them needs their say-so.
-- **Step 0b — verify only what the user named, and record it.** Check each named surface where it lives, then record every result with the CLI (`verify --surface "<the exact label the plan will declare>" --state connected|not-signed-in|unreachable|blocked`). This is now enforced, not advised: **the plan command refuses any lane whose declared surface has no fresh (30-minute) "connected" record** — an agent cannot staff from memory and verify later, because the plan will not exist. If a check comes back not-signed-in or unreachable, report it and let the user restaff; never quietly substitute. Run the health check
-  (`node bin/ricommit.mjs health`) for the lanes the user named and
+- **Step 0b — verify only what the user named, and record it.** Check each named surface where it lives, then record every result with the CLI (`verify --surface "<the exact label the plan will declare>" --provider <codex|claude|gemini> --state connected|not-signed-in|unreachable|blocked`). This is enforced, not advised: **the plan command refuses any lane — declared surface or the helper's own program, primary or fallback — whose surface has no fresh (30-minute) "connected" record from that lane's provider** — an agent cannot staff from memory and verify later, because the plan will not exist. Freshness is judged on the LATEST record: a newer failure revokes an older "connected", and a future-dated record never counts. If a check comes back not-signed-in or unreachable, report it and let the user restaff; never quietly substitute. Run the health check
+  (`node bin/ricommit.mjs health --providers <the named ones>`) for the lanes the user named and
   approved for use, and report each one's honest state back in plain
   words — signed in, blocked, unproven. Lanes the user did not name do
   not get investigated.
@@ -79,23 +79,31 @@ this product exists to prevent (see AUDIT.md, the Dec 18 case study).
   silence, a default, or your own preference is not. Only after the
   user has chosen (or explicitly delegated the choice) do you build
   the plan from their picks.
-- **Plan, show, yes, run.** Build the plan
+- **Plan, show, yes, approve, run.** Build the plan
   (`node bin/ricommit.mjs plan <recipe-id> --brief "..."`, with
   `--assignments` from the user's picks and `--surfaces` for any
   non-default surface). Show the user the plan's plain-word lines —
   the job, its round cap, each duty with its helper, effort, and
-  WHERE it runs, and the usage estimate — and ask for a yes. Only
-  after that yes, run it:
-  `node bin/ricommit.mjs run <recipe-id> --brief "..." --approved <planId>`.
-  The CLI refuses a run whose `--approved` token does not match the
-  plan recomputed from the same arguments.
+  WHERE it runs, the attachments, and the usage estimate — and ask
+  for a yes. A valid yes is the user's own explicit words for this
+  plan; silence, a timeout, or a prompt that never reached them is
+  not a yes. Only after that yes, record the approval:
+  `node bin/ricommit.mjs approve <planId> --consent "<what the user said>"`,
+  which issues a single-use token that expires in 30 minutes. Then run:
+  `node bin/ricommit.mjs run <recipe-id> --brief "..." --approval <token>`.
+  The token is bound to the plan's full contents — brief, helpers,
+  effort, rounds, surfaces, and attachments — recomputed at run time;
+  anything different refuses. The plan id alone approves nothing, a
+  used or expired token approves nothing, and a retry after a failure
+  is a new plan and a new yes.
 - **Surfaces are part of the approval.** Each lane's surface — which
   program on which machine, a web chat, another agent — is declared
   in the plan and hashed into the plan id. Substituting a different
   surface, model, or channel after approval voids the approval: stop,
-  build a new plan, ask again. Executing a run outside the plan/run
-  path — hand-running lanes the plan did not describe — is banned,
-  however convenient it looks.
+  build a new plan, ask again. Lanes on surfaces the CLI cannot drive
+  (web chats, app windows) run through the sanctioned record path —
+  `record-lane` against the approved plan, then `collect` — never
+  hand-run off the record and presented as a Ricommit run.
 
 ## Connecting helpers — doors, in priority order
 
@@ -144,11 +152,13 @@ packet, that disclosure goes in the run record, not in a footnote.
 A failed step is the start of the work, not the end of it. The
 rules, in order:
 
-1. **Climb before you conclude.** A route is "impossible" only
-   after every door and every delivery method above has actually
-   been tried, and you can name the blocker with evidence (what you
-   tried, what the surface said). One failure is a data point, not
-   a verdict. Dec 18, 2026 case study, the upload chain: browser
+1. **Climb before you conclude — inside the approved plan.** Climbing
+   means working every door and delivery method THE APPROVED PLAN
+   ALLOWS — the primary surface and its approved fallbacks — until
+   you can name the blocker with evidence (what you tried, what the
+   surface said). A route outside the plan is not climbing, it is
+   substituting (rule 3), and it stops for the user. One failure is
+   a data point, not a verdict. Dec 18, 2026 case study, the upload chain: browser
    automation uploads failed silently → the controllable window
    turned out to be signed out (a different problem wearing the
    first one's clothes) → signing it in needed a code only the
@@ -297,6 +307,10 @@ Learned on the UI/UX pass, at the owner's direction:
    steps, prompts that may never reach the user), it is not a lane surface.
    Prefer, in order: the helper's own program (Door 1), an agent-to-agent
    route (Door 2), a file-drop route, and only then a driven window.
+   A file-drop route means the packet travels as a file the helper's
+   surface is known to open — staged in a folder that surface reads —
+   and the answer is collected as a file the same way; it ranks above
+   driving a window because nothing depends on a live screen session.
 2. **Design capture into the packet.** Every lane instruction includes:
    "Also write your full answer, verbatim, to a file named <lane-file> in
    <known folder>." Collect outputs as files. Never plan to screen-scrape an

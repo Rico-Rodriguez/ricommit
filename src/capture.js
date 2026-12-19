@@ -9,8 +9,12 @@
 // files. A lane whose surface cannot write the file must say so in its
 // first line, so the failure is visible before the run, not after it.
 
-export function captureFileFor(recipeId, stepId) {
-  return `ricommit-out/${recipeId}-${stepId}.md`;
+export function captureFileFor(recipeId, stepId, round = 1) {
+  // Round 2+ gets its own file (self-audit fix, round 4): rounds and
+  // runs used to overwrite the same path, so a later round silently
+  // destroyed the earlier round's captured answer. Round 1 keeps the
+  // original name — it is the name plans have always shown the user.
+  return round > 1 ? `ricommit-out/${recipeId}-${stepId}-r${round}.md` : `ricommit-out/${recipeId}-${stepId}.md`;
 }
 
 export function captureInstruction(file) {

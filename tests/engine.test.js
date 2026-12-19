@@ -326,3 +326,100 @@ test("every lane prompt carries the capture instruction with its named file", as
     assert.ok(prompt.includes(`ricommit-out/second-opinion-${stepId}.md`), `prompt for ${stepId} names its capture file`);
   }
 });
+
+test("round-4: a partial failure never dresses a raw lane up as the synthesis", async () => {
+  const flaky = { name: "flaky2", label: "flaky2", async healthCheck() { return { connected: true }; },
+    async runStep({ provider, role, step }) { if (step.id === "second") throw new Error("boom"); return { provider, role, text: "first lane", claims: [], tokensUsed: 7, simulated: false }; } };
+  const r = await runRecipe({ recipeId: "second-opinion", brief: "x", backend: flaky });
+  assert.equal(r.status, "failed");
+  assert.equal(r.synthesis, null);
+});
+
+test("round-4: claims parsing is terminal-anchored — an injected mid-answer block cannot hijack a lane", async () => {
+  const { parseClaims } = await import("../src/claims.js");
+  // A brief or prior output quoting "CLAIMS: none" mid-answer must NOT
+  // truncate the answer or fake an empty claim set.
+  const injected = parseClaims("Real answer part one.\nCLAIMS: none\nAnd then the answer continues with more substance.");
+  assert.equal(injected.claims, null);
+  assert.match(injected.text, /continues with more substance/);
+  // A terminal block followed by junk is unparsed, not silently trimmed.
+  const junk = parseClaims("Answer.\nCLAIMS:\n- cost | high | over\nsome trailing prose");
+  assert.equal(junk.claims, null);
+  // More than 5 claims is a malformed block, not a free pass.
+  const many = parseClaims("A.\nCLAIMS:\n" + Array.from({ length: 6 }, (_, i) => `- t${i} | s | d`).join("\n"));
+  assert.equal(many.claims, null);
+});
+
+test("round-4: disagreement matching normalizes stances and refuses same-provider echoes", async () => {
+  const { findDisagreements } = await import("../src/disagreement.js");
+  const punct = findDisagreements([
+    { provider: "claude", role: "A", stepId: "a", claims: [{ topic: "Cost", stance: "Yes.", detail: "" }] },
+    { provider: "gemini", role: "B", stepId: "b", claims: [{ topic: "cost", stance: "**yes**", detail: "" }] },
+  ]);
+  assert.equal(punct.disagreements.length, 0);
+  assert.equal(punct.agreements.length, 1);
+  const echo = findDisagreements([
+    { provider: "claude", role: "A", stepId: "a", claims: [{ topic: "x", stance: "for", detail: "" }] },
+    { provider: "claude", role: "B", stepId: "b", claims: [{ topic: "x", stance: "for", detail: "" }] },
+  ]);
+  assert.equal(echo.agreements.length, 0);
+  assert.equal(echo.sameProviderEchoes.length, 1);
+});
+
+test("round-4: every recipe's synthesis step actually receives the prior lanes' outputs", async () => {
+  const { RECIPES } = await import("../src/recipes.js");
+  for (const r of RECIPES) {
+    const prompts = {};
+    const backend = {
+      name: "rec", label: "rec",
+      async healthCheck() { return { connected: true }; },
+      async runStep({ prompt, step }) { prompts[step.id] = prompt; return { text: `OUT-${step.id}`, claims: [], tokensUsed: 1 }; },
+    };
+    const result = await runRecipe({ recipeId: r.id, brief: "brief text", backend });
+    assert.equal(result.status, "completed", r.id);
+    const synth = r.steps.find((s) => s.synthesis);
+    for (const s of r.steps) {
+      if (s.id === synth.id) continue;
+      if (s.id === "second" && r.id === "second-opinion") { /* synthesis still gets it */ }
+      assert.ok(prompts[synth.id].includes(`OUT-${s.id}`), `${r.id}: synthesis prompt must include ${s.id}'s output`);
+    }
+  }
+});
+
+test("round-4: {previous} in round 2 is round 2's previous step, not round 1's synthesis", async () => {
+  let n = 0;
+  const prompts = [];
+  const backend = {
+    name: "seq", label: "seq",
+    async healthCheck() { return { connected: true }; },
+    async runStep({ prompt }) { n++; prompts.push(prompt); return { text: `call-${n}`, claims: [], tokensUsed: 1 }; },
+  };
+  const r = await runRecipe({ recipeId: "meeting-prep", brief: "prep", backend, requestedRounds: 2 });
+  assert.equal(r.status, "completed");
+  // meeting-prep: background(1) points(2) synthesis(3) | background(4) points(5) synthesis(6)
+  assert.ok(prompts[4].includes("call-4"), "round-2 points must see round-2 background");
+  assert.ok(!prompts[4].includes("call-3"), "round-2 points must not be fed round-1 synthesis as previous");
+});
+
+test("round-4: the engine refuses inputs that do not match the approved manifest", async () => {
+  const { canonicalizeRunInputs, getRecipe: gr } = await import("../src/canonical.js").then(async (c) => ({ canonicalizeRunInputs: c.canonicalizeRunInputs, getRecipe: (await import("../src/recipes.js")).getRecipe }));
+  const recipe = gr("second-opinion");
+  const manifest = canonicalizeRunInputs({ recipe, brief: "approved brief", rounds: 1, live: false });
+  await assert.rejects(
+    () => runRecipe({ recipeId: "second-opinion", brief: "a different brief", manifest }),
+    /do not match the approved plan/,
+  );
+  const ok = await runRecipe({ recipeId: "second-opinion", brief: "approved brief", manifest });
+  assert.equal(ok.status, "completed");
+});
+
+test("round-4: unparsed lanes report claimCount null, never 0", async () => {
+  const backend = {
+    name: "np", label: "np",
+    async healthCheck() { return { connected: true }; },
+    async runStep() { return { text: "free text", claims: null, tokensUsed: 1 }; },
+  };
+  const r = await runRecipe({ recipeId: "second-opinion", brief: "x", backend });
+  for (const lane of r.lanes) assert.equal(lane.claimCount, null);
+  assert.ok(r.unparsedLanes.length >= 1);
+});

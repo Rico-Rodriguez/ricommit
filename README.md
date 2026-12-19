@@ -53,12 +53,13 @@ Agents: load [`skill/SKILL.md`](skill/SKILL.md) as the Ricommit skill — it is 
 ```bash
 node bin/ricommit.mjs health
 node bin/ricommit.mjs plan second-opinion --brief "Should I accept this quote?"
-node bin/ricommit.mjs run second-opinion --brief "Should I accept this quote?" --approved <planId>
+node bin/ricommit.mjs approve <planId> --consent "<what the user said>"
+node bin/ricommit.mjs run second-opinion --brief "Should I accept this quote?" --approval <token>
 ```
 
 The skill carries the workflow IDs, packet discipline, duty/effort vocabulary, and honesty rules. The CLI returns the lanes that actually ran, model classes, claims, agreements, disagreements, synthesis, usage, and the decision-log ID as JSON.
 
-**How a run starts (not optional):** first the agent asks the user which AIs they have and how they may be used — no probing before that conversation. Then it verifies only the lanes the user named and reports their states in plain words. The user picks which helper takes which duty ("you pick" from the user is a valid, recorded choice; agent defaults are not). The agent builds a plan — job, round cap, each duty's helper, effort, and the surface it runs on, plus a usage estimate — shows it, and runs only after the user's explicit yes, passing the plan's id as `--approved`. Every run, no exceptions, no standing approvals. Each lane's surface is part of the plan and hashed into its id: substituting a surface after approval voids the approval, and executing a run by hand outside the `plan`/`run` path is banned.
+**How a run starts (not optional):** first the agent asks the user which AIs they have and how they may be used — no probing before that conversation. Then it verifies only the lanes the user named and reports their states in plain words. The user picks which helper takes which duty ("you pick" from the user is a valid, recorded choice; agent defaults are not). The agent builds a plan — job, round cap, each duty's helper, effort, the surface it runs on, the attachments, plus a usage estimate — shows it, and only after the user's explicit yes records the approval (`approve`, with the user's own words) and runs with the single-use token it issues. Every run, no exceptions, no standing approvals. Each lane's surface and attachments are part of the plan and hashed into its manifest: substituting anything after approval voids the approval, and lanes on surfaces the CLI cannot drive run through the recorded `record-lane`/`collect` path, never off the record.
 
 The site, [ricommit.com](https://ricommit.com), is prompt-first: the front door is the one sentence a user copies to their agent, and this repo is linked only as a footer reference for agents and the curious. The domain is registered at Northwest (it stays there); the page is served by GitHub Pages from `docs/` on master.
 
@@ -73,11 +74,13 @@ The site, [ricommit.com](https://ricommit.com), is prompt-first: the front door 
   per-round, and absolute-maximum usage. Nothing runs blind.
 - **Skill packaging** (`skill/SKILL.md`, `bin/ricommit.mjs`) — the
   agent-facing install: a skill manifest plus a thin JSON CLI
-  (`health` / `plan` / `run`) over the engine. `plan` produces the
-  pre-flight plan (`src/plan.js`) — duties, helpers, efforts,
-  surfaces, estimate — and `run` refuses to execute without the
-  matching `--approved <planId>`. Completed runs land in the decision
-  log with their plan attached.
+  (`health` / `verify` / `plan` / `approve` / `run` / `record-lane` /
+  `collect`) over the engine. `plan` produces the pre-flight plan
+  (`src/plan.js`) — duties, helpers, efforts, surfaces, attachments,
+  estimate — and `run` refuses to execute without the single-use
+  approval token `approve` issued for that exact plan. Every run,
+  whatever its outcome, lands in the decision log with its plan,
+  consent, and executed lanes attached.
 - **Results layer** — synthesis view, a **disagreement view** that surfaces
   only topics where lanes actually stated conflicting positions (computed
   from structured claims in `src/disagreement.js`), and a **persistent

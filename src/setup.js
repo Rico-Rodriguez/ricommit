@@ -7,8 +7,8 @@ const run = promisify(execFile);
 
 async function which(cmd) {
   try {
-    const { stdout } = await run("which", [cmd]);
-    return stdout.trim() || null;
+    const { stdout } = await run(process.platform === "win32" ? "where" : "which", [cmd]);
+    return stdout.trim().split("\n")[0].trim() || null;
   } catch {
     return null;
   }
@@ -19,10 +19,23 @@ export async function detectSetup(backend) {
     which("claude"), which("gemini"), which("codex"),
   ]);
   const health = backend ? await backend.healthCheck() : { connected: false, reason: "Not checked." };
+  // Round-4 self-audit fix: sign-in state is PER PROVIDER. One helper
+  // being verified used to mark all three "verified through the
+  // connected backend" — including helpers not even installed. The
+  // router's health detail carries each provider's own state; use it.
+  const detail = health.detail || null;
+  const signInFor = (id) => {
+    if (detail && detail[id]) {
+      if (detail[id].connected) return "verified (sign-in check passed)";
+      if (detail[id].unverified) return "installed — sign-in not yet verified";
+      return "not verified";
+    }
+    return health.connected && backend && backend.provider === id ? "verified (sign-in check passed)" : "not verified";
+  };
   const helpers = [
-    { id: "claude", name: "Claude", found: Boolean(claude), path: claude, signIn: health.connected ? "verified through the connected backend" : "not verified" },
-    { id: "gemini", name: "Gemini", found: Boolean(gemini), path: gemini, signIn: health.connected ? "verified through the connected backend" : "not verified" },
-    { id: "codex", name: "Codex", found: Boolean(codex), path: codex, signIn: health.connected ? "verified through the connected backend" : "not verified" },
+    { id: "claude", name: "Claude", found: Boolean(claude), path: claude, signIn: signInFor("claude") },
+    { id: "gemini", name: "Gemini", found: Boolean(gemini), path: gemini, signIn: signInFor("gemini") },
+    { id: "codex", name: "Codex", found: Boolean(codex), path: codex, signIn: signInFor("codex") },
   ];
   return {
     connection: { connected: health.connected, reason: health.connected ? "A helper connection is verified." : health.reason },
