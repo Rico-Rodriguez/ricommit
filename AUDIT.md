@@ -618,3 +618,31 @@ The owner ordered Ricommit used on itself (plan eae3dedc3d5b): Attacker A (Gemin
 - The store-file env overrides (RICOMMIT_*_FILE) remain as documented operator controls (tests and per-install layouts use them); they are named in `help` output rather than hidden.
 - Claude/Gemini CLI sandbox flags and codex/gemini stdin transport are NOT changed: no live machine was available to verify the flags' behavior, and an unverified driver change can break every lane of a provider. They stay on the open list below until a live run can prove them.
 - The local web UI (server.js) calls the engine as a library without a manifest; the approval gate binds CLI runs and record-lane/collect. The UI is a labeled demo surface.
+
+## Dec 18, 2026 (night, feasibility follow-up) — the review record ships
+
+The feasibility red team (plans 90e24355958a → 65ccd0de3aac, decision
+1a80c4c9) ruled Ricommit viable only as a narrow review-record tool and
+named one change: make a one-page, shareable review record the main
+output. Implemented the same night at the owner's order:
+
+- `src/report.js` renders a decision-log entry into a one-page record
+  (Markdown + self-contained HTML): the question, the recorded consent,
+  the team, each helper's conclusions, where they split (per-position),
+  where they agreed, the final call, the evidence list, and a Gaps &
+  limits section that prints what the record cannot prove. All
+  interpolated text is escaped; only http(s) links render as links.
+- The decision log now stores the disagreement/agreement detail (it
+  kept only a count), so any past run can be re-rendered.
+- `collect` writes the record automatically; a new `report` command
+  re-renders any entry. Tests 55 → 60.
+- Owner's follow-up evidence: poteto's pstack (60 plain-text skills,
+  ~23.8k stars, ~17–20k installs per skill) proves copyable
+  instructions CAN spread — the attackers' "copyable = dead" framing
+  was overstated; the real gaps are friction, frequency, and channel.
+  pstack's `interrogate` skill is the same multi-model review idea as
+  pure instructions; its distinctive mechanics are findings that must
+  be proven by a run and re-verified by the host, a one-time model
+  sheet instead of per-run staffing, and convergence counting at the
+  finding level. A poteto-aware re-run of the feasibility question is
+  prepped (background v2) for the owner's call.

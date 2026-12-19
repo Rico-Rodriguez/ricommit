@@ -43,7 +43,7 @@ export class DecisionLog {
     await this._load();
     return [...this.entries].reverse();
   }
-  async add({ brief, recipeName, recommendations, synthesis, disagreements, finalCall = "", outcome = "", plan = null, attachments = null, consent = null, executedLanes = null, status = null }) {
+  async add({ brief, recipeName, recommendations, synthesis, disagreements, agreements = null, finalCall = "", outcome = "", plan = null, attachments = null, consent = null, executedLanes = null, status = null }) {
     await this._load();
     const entry = {
       id: randomUUID(),
@@ -53,6 +53,10 @@ export class DecisionLog {
       recommendations, // [{provider, role, stance summary}]
       synthesis,
       disagreementCount: (disagreements || []).length,
+      // The review record (src/report.js) needs the per-position
+      // detail, not just the count — keep it with the entry.
+      disagreementDetail: disagreements || [],
+      agreementDetail: agreements || [],
       finalCall,
       outcome,
       // Round-4: the evidence the audit found missing.

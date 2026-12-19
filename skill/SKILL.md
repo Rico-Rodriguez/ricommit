@@ -174,6 +174,12 @@ node bin/ricommit.mjs collect --run <run-id>
 This is the sanctioned path — never hand-run lanes off the record and
 present the result as a Ricommit run.
 
+`collect` also writes the run's **review record** — a one-page summary
+(Markdown + HTML) in `ricommit-out/` — built to be shared with the user
+or dropped into a pull request or chat. Show the user that page, not
+the raw log. Any past run's page can be re-rendered with
+`node bin/ricommit.mjs report [--decision <id>]`.
+
 ## Packet discipline
 
 You keep the user's full context centrally. Helpers are stateless: each duty receives one self-contained packet containing the brief plus only the earlier outputs and attachment slices that duty needs.
