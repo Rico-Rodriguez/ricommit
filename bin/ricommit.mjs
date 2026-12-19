@@ -14,6 +14,7 @@ import { RECIPES, getRecipe } from "../src/recipes.js";
 import { SimulatedBackend, backendReport, selectBackend } from "../src/backends/index.js";
 import { DecisionLog } from "../src/decisionLog.js";
 import { buildPlan } from "../src/plan.js";
+import { loadVerifications, recordVerification } from "../src/verify.js";
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -40,6 +41,7 @@ function usage() {
   return {
     usage: [
       "node bin/ricommit.mjs health",
+      "node bin/ricommit.mjs verify --surface \"<surface label>\" --provider <codex|claude|gemini> --state <connected|not-signed-in|unreachable|blocked> [--note \"...\"]",
       "node bin/ricommit.mjs plan <recipe-id> --brief \"...\" [--assignments '<json>'] [--rounds <n>] [--demo]",
       "node bin/ricommit.mjs run <recipe-id> --brief \"...\" --approved <plan-id> [--assignments '<json>'] [--rounds <n>] [--attachments '<json>'] [--demo]",
     ],
@@ -251,6 +253,27 @@ async function selectFor(options) {
 // agent shows the plan to the user and only calls `run` with the plan's
 // id in --approved after the user says yes. Owner's rule: every run,
 // no exceptions.
+// Step 0b, recorded: the host checks a surface on the machine where it
+// lives and attests the result here. Plans staffed on declared surfaces
+// refuse to build without a fresh "connected" record (see src/plan.js).
+function verifyFile() {
+  return process.env.RICOMMIT_VERIFICATIONS_FILE || join(repoRoot, "data", "verifications.json");
+}
+
+async function verify(args) {
+  const get = (flag) => {
+    const i = args.indexOf(flag);
+    return i >= 0 ? args[i + 1] : null;
+  };
+  const rec = recordVerification(verifyFile(), {
+    surface: get("--surface"),
+    provider: get("--provider"),
+    state: get("--state"),
+    note: get("--note"),
+  });
+  print({ ok: true, command: "verify", recorded: rec });
+}
+
 async function plan(args) {
   const options = parseRunArgs(args);
   const { backend, live } = await selectFor(options);
@@ -262,7 +285,14 @@ async function plan(args) {
     live,
     backendLabel: backend.label,
     surfaces: options.surfaces,
+    verifications: loadVerifications(verifyFile()),
+    requireVerification: !options.demo && Boolean(options.surfaces),
   });
+  if (p.status === "verification_required") {
+    print({ ok: false, command: "plan", ...p });
+    process.exitCode = 1;
+    return;
+  }
   print({ ok: true, command: "plan", plan: p });
 }
 
@@ -281,7 +311,14 @@ async function run(args) {
     live,
     backendLabel: backend.label,
     surfaces: options.surfaces,
+    verifications: loadVerifications(verifyFile()),
+    requireVerification: !options.demo && Boolean(options.surfaces),
   });
+  if (p.status === "verification_required") {
+    print({ ok: false, command: "run", ...p });
+    process.exitCode = 1;
+    return;
+  }
   if (options.approved !== p.planId) {
     print({
       ok: false,
@@ -341,6 +378,8 @@ try {
   const [command, ...args] = process.argv.slice(2);
   if (command === "health" && args.length === 0) {
     await health();
+  } else if (command === "verify") {
+    await verify(args);
   } else if (command === "plan") {
     await plan(args);
   } else if (command === "run") {

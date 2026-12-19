@@ -11,6 +11,7 @@ import { getRecipe } from "./recipes.js";
 import { modelFor } from "./models.js";
 import { estimateRun } from "./quota.js";
 import { captureFileFor } from "./capture.js";
+import { freshConnected } from "./verify.js";
 
 const PROVIDER_NAMES = { codex: "Codex", claude: "Claude", gemini: "Gemini" };
 
@@ -22,7 +23,7 @@ export function doorFor(provider, { live } = {}) {
   return `the ${name} program on this computer`;
 }
 
-export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, live = false, backendLabel = null, surfaces = null } = {}) {
+export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, live = false, backendLabel = null, surfaces = null, verifications = null, requireVerification = false } = {}) {
   const recipe = getRecipe(recipeId);
   if (!recipe) throw new Error(`Unknown recipe: ${recipeId}`);
   const lanes = recipe.steps.map((step) => {
@@ -80,6 +81,29 @@ export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, liv
       budgetSecs,
     };
   });
+  // Verification gate (Dec 18, 2026, night — the owner's enforcement
+  // ask): when the caller requires it, every lane staffed on a DECLARED
+  // surface must be backed by a fresh "connected" verification record
+  // for that exact surface. No record, no plan. This makes the Step 0
+  // order — verify, then staff, then plan — mechanical instead of
+  // prose: an agent literally cannot produce an approvable plan for a
+  // surface it has not first checked and recorded.
+  if (requireVerification && surfaces) {
+    const missing = lanes
+      .filter((l) => surfaces[l.stepId] && !freshConnected(verifications, l.door))
+      .map((l) => ({ stepId: l.stepId, duty: l.duty, surface: l.door }));
+    if (missing.length) {
+      return {
+        status: "verification_required",
+        missing,
+        lines: [
+          "This plan cannot be built yet — these lanes are staffed on surfaces that have not been verified:",
+          ...missing.map((m) => `${m.duty}: ${m.surface} — no fresh record of it being checked and found connected.`),
+          "Verify each surface first (Step 0b), record the result with the verify command, then build the plan. Staffing from memory or assumption is exactly what this gate exists to stop.",
+        ],
+      };
+    }
+  }
   const estimate = estimateRun(recipe, brief || "", { assignments });
   const plan = {
     recipeId: recipe.id,

@@ -570,3 +570,27 @@ Owner's three closing questions, answered and built:
    surfaces as the exception. An optional aggregator-host adapter
    (drive an orchestrator's MCP when the user already runs one) is
    the recorded middle path, owner's call pending.
+
+## Dec 18, 2026 (night, enforcement) — the verify gate
+
+The owner, mid-run, after catching the operating agent staffing a
+plan from memory for the third time that evening: "I need a way to
+ensure an agent stays within Ricommit standards." Answer built the
+same night: **verification records + a plan-layer gate.**
+`src/verify.js` stores surface checks (surface, provider, state,
+timestamp) via the new CLI `verify` command; `buildPlan` — and
+therefore both `plan` and `run` — refuses any lane whose declared
+surface has no fresh (30-minute) "connected" record, returning
+`status: "verification_required"` with the unverified lanes named.
+The Step 0 order (verify → staff → plan) is now mechanical wherever
+the tool is used. Tests 41/41.
+
+Honest residual, stated plainly: an agent that ignores the tool
+entirely and hand-drives surfaces anyway cannot be physically
+stopped by anything in this repo. The remaining guard is the standing
+rule that a run only counts when the tool produced its record —
+a run with no verification entries, no plan id, and no decision-log
+entry is, by definition, not a Ricommit run, and the timestamps make
+the order of events auditable after the fact. Failure-list item #5
+(the discipline lives in the agent) is therefore narrowed, not
+closed: it now lives in the tool for every step the tool touches.

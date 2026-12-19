@@ -111,3 +111,27 @@ test("every plan carries a time budget and says the run never waits silently", (
   for (const lane of p.lanes) assert.ok(lane.budgetSecs > 0);
   assert.ok(p.lines.some((l) => /Time budget:/.test(l) && /never waits silently/.test(l)));
 });
+
+test("verification gate: a declared surface with no fresh connected record cannot be planned", () => {
+  const surfaces = { "attack-a": "Codex inside T3 Code on the PC" };
+  const refused = buildPlan({ recipeId: "red-team", brief: "x", live: false, surfaces, requireVerification: true, verifications: [] });
+  assert.equal(refused.status, "verification_required");
+  assert.equal(refused.missing[0].stepId, "attack-a");
+  const notSignedIn = buildPlan({ recipeId: "red-team", brief: "x", live: false, surfaces, requireVerification: true, verifications: [{ surface: "Codex inside T3 Code on the PC", state: "not-signed-in", at: new Date().toISOString() }] });
+  assert.equal(notSignedIn.status, "verification_required");
+  const stale = buildPlan({ recipeId: "red-team", brief: "x", live: false, surfaces, requireVerification: true, verifications: [{ surface: "Codex inside T3 Code on the PC", state: "connected", at: new Date(Date.now() - 2 * 3600 * 1000).toISOString() }] });
+  assert.equal(stale.status, "verification_required");
+  const okPlan = buildPlan({ recipeId: "red-team", brief: "x", live: false, surfaces, requireVerification: true, verifications: [{ surface: "Codex inside T3 Code on the PC", state: "connected", at: new Date().toISOString() }] });
+  assert.ok(okPlan.planId, "fresh connected record lets the plan build");
+});
+
+test("verification store round-trips and validates states", async () => {
+  const { recordVerification, loadVerifications } = await import("../src/verify.js");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const f = join(tmpdir(), `ricommit-verify-${Date.now()}.json`);
+  const rec = recordVerification(f, { surface: "S", provider: "codex", state: "connected", note: "n" });
+  assert.equal(rec.state, "connected");
+  assert.equal(loadVerifications(f).length, 1);
+  assert.throws(() => recordVerification(f, { surface: "S", state: "maybe" }), /state/);
+});

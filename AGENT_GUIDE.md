@@ -68,7 +68,7 @@ this product exists to prevent (see AUDIT.md, the Dec 18 case study).
   Do NOT probe, scan, health-check, or test a single lane before this
   conversation. The user's AIs, accounts, and machine are theirs; even
   investigating them needs their say-so.
-- **Step 0b — verify only what the user named.** Run the health check
+- **Step 0b — verify only what the user named, and record it.** Check each named surface where it lives, then record every result with the CLI (`verify --surface "<the exact label the plan will declare>" --state connected|not-signed-in|unreachable|blocked`). This is now enforced, not advised: **the plan command refuses any lane whose declared surface has no fresh (30-minute) "connected" record** — an agent cannot staff from memory and verify later, because the plan will not exist. If a check comes back not-signed-in or unreachable, report it and let the user restaff; never quietly substitute. Run the health check
   (`node bin/ricommit.mjs health`) for the lanes the user named and
   approved for use, and report each one's honest state back in plain
   words — signed in, blocked, unproven. Lanes the user did not name do

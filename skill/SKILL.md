@@ -32,6 +32,7 @@ node bin/ricommit.mjs health
 ```
 
 **Step 0 — explain access, ask before you investigate, and ask before you assign.**
+Verification is recorded, not remembered: after checking each named surface, log it with `node bin/ricommit.mjs verify --surface "<exact label>" --state <connected|not-signed-in|unreachable|blocked>`. The plan command REFUSES lanes whose declared surface lacks a fresh (30 min) connected record — verify first is enforced by the tool, not by your discipline.
 Before the first staffing question, explain in plain words (from
 ACCESS.md in the repo) how you could reach each kind of helper — its
 own program, an MCP bridge, agent-to-agent, a shell route to their
