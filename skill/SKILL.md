@@ -171,3 +171,15 @@ Defaults follow the stakes: critique, synthesis, red team, and second-opinion ch
 - Capture answers by having the helper write its answer verbatim to a file in a known folder, then fetch the file. A lane is done only when its output is in a file you hold.
 - An approved plan covers the whole run — never stop between lanes to re-ask. Mid-run asks are only for what only the user can provide (sign-in code, biometric), once, with everything else done.
 - Label weaker evidence (pasted vs attached) inside the packet so synthesis can weigh it.
+
+## Transport rules (Dec 18, 2026, night)
+
+- A run gets ONE user touch: the plan approval. Surfaces needing recurring
+  mid-run human input are disqualified until they have a program or file door.
+- Every lane packet instructs the helper to also write its full answer
+  verbatim to a named file in a known folder. Outputs are collected as files,
+  never screen-scraped or clipboard-relayed.
+- Preflight proves the whole path per surface (sign-in, attachment,
+  generation, capture) before a plan is shown.
+- Report at every lane boundary, unprompted.
+- A timed-out control request "did not get through" — say exactly that.

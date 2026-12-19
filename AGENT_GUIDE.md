@@ -279,3 +279,27 @@ is packet discipline:
 - To capture a helper's answer: the reliable route is asking the helper to write its answer verbatim to a file in a known folder, then fetching that file. Clipboard paste across sessions may be blocked; a lane counts as done only when its output is in a file you hold.
 - An approved plan covers the whole run. Do not stop between lanes to ask again. Mid-run, ask the user only for what only they can give (a sign-in code, a biometric touch) — once, with everything else already in place.
 - If one lane's evidence is weaker (pasted text instead of a real file), label that inside the packet you hand to the next lane, so the synthesis can weigh it.
+
+## Transport rules — a run must not depend on babysitting (Dec 18, 2026, night)
+
+Learned on the UI/UX pass, at the owner's direction:
+
+1. **One user touch per run: the plan approval.** If a lane surface needs
+   recurring human input mid-run (control approvals that expire between
+   steps, prompts that may never reach the user), it is not a lane surface.
+   Prefer, in order: the helper's own program (Door 1), an agent-to-agent
+   route (Door 2), a file-drop route, and only then a driven window.
+2. **Design capture into the packet.** Every lane instruction includes:
+   "Also write your full answer, verbatim, to a file named <lane-file> in
+   <known folder>." Collect outputs as files. Never plan to screen-scrape an
+   answer or relay it through a clipboard.
+3. **Preflight the whole path before showing a plan** — sign-in, attachment,
+   generation, and capture, using the same mechanics the run will use. If
+   capture cannot be proven, the surface stays out of the plan and the plan
+   says why.
+4. **Report at lane boundaries without being asked**: started, finished,
+   captured, synthesis started, ruling ready. The user asking "Done?" means
+   you already failed this rule.
+5. **If a control request times out, say it did not get through.** Never tell
+   the user to tap a card or check a screen unless you have evidence it
+   reached them.

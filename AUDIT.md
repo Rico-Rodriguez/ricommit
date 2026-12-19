@@ -450,3 +450,47 @@ What the run taught about operating real surfaces (the babysitting failure modes
 4. Composer focus can refuse clicks and go stale repeatedly (Antigravity). A coordinate click in the input's lower area worked; state (attachments, typed text) survives session restarts — re-activate and continue instead of starting over.
 5. Plan approval covers the WHOLE loop. Lane-to-lane transitions need no new asks. Stopping mid-loop to re-ask is the product failing, not caution. The only mid-run asks allowed are things only the user can provide (a sign-in code, a biometric touch), asked once, with everything else already done.
 6. When a helper's evidence is weaker than another's (abridged paste vs executed file), say so in the packet — the synthesis lane weighted it correctly and discarded the artifact finding on its own.
+
+## Dec 18, 2026 (night) — the UI/UX pass: the flow itself is the defect
+
+The visuals pass (ChatGPT + Claude critiques, Gemini synthesis) produced good
+critiques, but the operating flow around them failed the product's own promise
+again — this time not on evidence or approvals, but on TRANSPORT. Recorded at
+the owner's direction ("you really have to refine this flow"):
+
+1. **Per-step screen control is not a viable lane transport.** Computer-use
+   sessions expire between turns, and their approval prompts repeatedly timed
+   out — and, on the owner's own report, the approval cards never reached him
+   at all while the agent told him to tap one. A run whose critical path needs
+   recurring human taps is broken by design. The plan approval is the ONE user
+   touch a run may require; any surface that needs more is disqualified until
+   it has a program door (Door 1) or a file door.
+2. **Capture must be designed in, not improvised after.** Both critique lanes
+   finished long before their text could be collected. The ChatGPT lane was
+   only captured because the agent asked for a file export as an afterthought;
+   the Claude lane's text was recovered through a second browser route reading
+   the same account; the Gemini synthesis sat finished inside its app while
+   every transfer route (conversation .db upload, SSH) failed or timed out.
+   Rule: every lane's packet must instruct the helper, from the start, to also
+   write its full answer to a named file in a known folder. The host collects
+   files. Screen-scraping and clipboard relays are not capture routes.
+3. **Preflight must test the whole path, not the sign-in.** Failure-list item
+   #2 (reachability pre-check) is hereby widened: before a plan is shown, the
+   host verifies for every lane surface — sign-in, attachment delivery,
+   generation, AND output capture — end to end, with the same checks the run
+   itself will use. A surface that cannot prove capture does not enter a plan.
+4. **Progress must be visible without being asked.** The owner pinged "Done?"
+   three times during this pass. The host reports at every lane boundary
+   (lane started, lane finished, output captured, synthesis started, ruling
+   ready) in the run's own thread, unprompted. Silence reads as a stall
+   because, too often, it is one.
+5. **Never tell the user an approval is waiting unless you can prove it
+   reached them.** When a control request times out, the honest sentence is
+   "the request did not get through," not "tap the card." Redirecting the user
+   to a screen or a card that does not exist burns the trust the run exists to
+   build.
+
+What held up: the critiques themselves (two independent lanes converged on
+the same top findings with measurements), the plan/approval discipline, and
+the file-attachment delivery route. The engine was never the problem tonight;
+the transport was.
