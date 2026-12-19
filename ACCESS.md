@@ -81,3 +81,27 @@ Three short answers set everything up:
 
 From there the agent verifies only what you named, shows you the
 team it proposes, and nothing runs until you approve the plan.
+
+## Fallbacks — agreed before anything fails
+
+Routes fail. The time to decide what happens then is Step 0, not
+mid-run. So the agent asks, once:
+
+> "If a route fails halfway, which fallbacks may I use without asking
+> again — for example, reaching your computer by the shell route, or
+> driving the app window instead of its program?"
+
+The answers are written into the plan you approve, per lane. An
+approved fallback is the one substitution a run may make on its own.
+Anything you did not approve still stops the run and asks — the agent
+never improvises a new route, a new surface, or a new place to store
+things mid-run.
+
+## Time budgets — no step waits forever
+
+Every plan carries a clock, stated in the plan itself: each helper
+gets a set number of minutes, and the whole job has a total. A step
+that runs past its budget is treated as stalled — the agent takes the
+approved fallback or stops and reports what it has. What a run may
+never do is sit silent while a step hangs; if you are wondering
+whether it is done, the run has already failed you.

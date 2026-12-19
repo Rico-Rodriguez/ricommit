@@ -202,3 +202,14 @@ Defaults follow the stakes: critique, synthesis, red team, and second-opinion ch
   Prefer re-staffing to a hands-off surface.
 - Preflight per surface covers sign-in, attachments, generation, AND
   capture — all proven before the plan is shown.
+
+## Fallbacks and the clock (Step 0d, Dec 18, 2026)
+
+- Ask in Step 0 which fallback routes you may use without asking again
+  when a primary route fails; declare them per lane in `--surfaces`
+  (`fallback` field). Approved fallbacks are hashed into the plan —
+  they are the only substitutions a run may make alone.
+- Every lane carries `budgetSecs`; the plan states the total budget.
+  A step past budget is stalled: take the approved fallback or stop
+  and report partial results at once. Report at lane boundaries and
+  budget breaches without being asked. Silent waiting is failure.

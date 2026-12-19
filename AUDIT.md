@@ -543,3 +543,30 @@ Two owner-ordered additions:
   route needs from the user, and what Ricommit never needs. Step 0 in
   AGENT_GUIDE.md and skill/SKILL.md now requires explaining access
   from ACCESS.md BEFORE the staffing questions.
+
+## Dec 18, 2026 (night, close) — fallbacks and budgets become plan data; the one-host question
+
+Owner's three closing questions, answered and built:
+
+1. **"Should the agent ask the user for fallback routes?"** Yes —
+   now Step 0d. Fallbacks are declared per lane in the plan
+   (`fallback` in the surface object), read out in the plan lines, and
+   hashed into the planId. An approved fallback is the only
+   substitution a run may make alone; this closes failure-list item
+   #3 (declared per-lane fallback) in the plan layer.
+2. **"Shouldn't there be logic that prevents waiting hours?"** Yes —
+   every lane now carries `budgetSecs` (program lanes default to the
+   backend's 300s hard timeout) and every plan a `runBudgetSecs`
+   total, stated in the plan lines: past budget = stalled = approved
+   fallback or stop-and-report. Tests 39/39.
+3. **"What if we had used one host (T3 Code) for all of them instead
+   of spreading out?"** Recorded verdict: for lanes where a program
+   exists, one aggregating host would have collapsed most of the
+   night's transport pain — one door, warm logins, programmatic
+   answers. It solves nothing for app/web-only helpers, credits pools,
+   capture, or approvals, and depending on it ends universality. The
+   durable lesson is architectural, not brand-specific: prefer ONE
+   programmatic host for every lane it can serve; treat driven
+   surfaces as the exception. An optional aggregator-host adapter
+   (drive an orchestrator's MCP when the user already runs one) is
+   the recorded middle path, owner's call pending.

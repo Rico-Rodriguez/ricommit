@@ -88,3 +88,26 @@ test("CLI gate: a mid-run-input plan is refused without explicit acceptance, run
   const done = JSON.parse((await run("node", ["bin/ricommit.mjs", "run", "second-opinion", "--brief", "gate test 2", "--demo", "--surfaces", surfaces, "--approved", planned.plan.planId, "--accept-mid-run-input"], { cwd: process.cwd(), env })).stdout);
   assert.equal(done.status, "completed");
 });
+
+test("approved fallbacks ride in the plan, are read out, and are hash-bound", () => {
+  const noFb = buildPlan({ recipeId: "red-team", brief: "x", live: false, surfaces: { "attack-a": "the Gemini program on this computer" } });
+  const withFb = buildPlan({ recipeId: "red-team", brief: "x", live: false, surfaces: { "attack-a": { label: "the Gemini program on this computer", fallback: "Gemini web chat in the user's browser" } } });
+  const lane = withFb.lanes.find((l) => l.stepId === "attack-a");
+  assert.equal(lane.fallback, "Gemini web chat in the user's browser");
+  assert.ok(withFb.lines.some((l) => /approved fallback is: Gemini web chat/.test(l)));
+  assert.notEqual(noFb.planId, withFb.planId);
+});
+
+test("a fallback that needs the user mid-run flags the whole plan", () => {
+  const p = buildPlan({ recipeId: "red-team", brief: "x", live: false, surfaces: { "attack-a": { label: "the Gemini program on this computer", fallback: { label: "driven app window", midRunInput: true } } } });
+  assert.equal(p.lanes.find((l) => l.stepId === "attack-a").midRunInput, false);
+  assert.equal(p.hasMidRunInput, true);
+  assert.ok(p.lines.some((l) => /will need you again mid-run/.test(l)));
+});
+
+test("every plan carries a time budget and says the run never waits silently", () => {
+  const p = buildPlan({ recipeId: "second-opinion", brief: "x", live: true, rounds: 2 });
+  assert.ok(p.runBudgetSecs > 0);
+  for (const lane of p.lanes) assert.ok(lane.budgetSecs > 0);
+  assert.ok(p.lines.some((l) => /Time budget:/.test(l) && /never waits silently/.test(l)));
+});

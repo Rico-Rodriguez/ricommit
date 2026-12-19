@@ -332,3 +332,20 @@ These are mechanisms, not advice:
 - **Preflight now includes capture.** Before showing a plan, confirm for
   each surface: sign-in, attachment delivery, generation, and that the
   lane can write its capture file (or has a proven file route back).
+
+## Step 0d — agree the fallbacks and the clock (Dec 18, 2026, night)
+
+- **Fallbacks are asked, not improvised.** In Step 0, after staffing,
+  ask which fallback routes you may use WITHOUT asking again if a
+  primary route fails (shell route to their machine, driven window
+  instead of the program, web chat instead of the app). Declare them
+  per lane in `--surfaces` as `{"label": "...", "fallback": {"label":
+  "...", "midRunInput": false}}`. They are hashed into the planId, so
+  the user's approval covers them — and ONLY them. A failure whose
+  fallback was not approved still stops the run for a decision.
+- **Every lane has a clock.** Declare `budgetSecs` for host-driven
+  lanes (program lanes default to the backend's 300s hard timeout).
+  The plan states the budget out loud. When a step exceeds it, the
+  step is stalled: fire the approved fallback or stop and report the
+  partial result immediately. Never let a run sit silent — report at
+  every lane boundary and at every budget breach, unprompted.

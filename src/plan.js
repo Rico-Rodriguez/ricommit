@@ -46,6 +46,24 @@ export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, liv
     const declared = surfaces && surfaces[step.id];
     const label = typeof declared === "string" ? declared : declared && declared.label;
     const midRunInput = Boolean(declared && typeof declared === "object" && declared.midRunInput);
+    // Approved fallback (owner's rule, Dec 18, 2026 night): in Step 0
+    // the user names, per lane or for the whole run, which fallback
+    // route the agent may take WITHOUT asking again if the primary
+    // route fails — a shell route to their machine, a driven window, a
+    // web chat. A fallback declared here is part of the approved plan
+    // and hashed into the plan id; it is the ONLY substitution a run
+    // may ever make on its own. Anything not declared here still stops
+    // the run for a user decision.
+    const fb = declared && typeof declared === "object" ? declared.fallback : null;
+    const fallback = fb ? (typeof fb === "string" ? fb : fb.label || null) : null;
+    const fallbackMidRunInput = Boolean(fb && typeof fb === "object" && fb.midRunInput);
+    // Time budget (owner's rule, same night): every lane carries a
+    // wall-clock budget, and the run carries a total. A step that
+    // exceeds its budget is STALLED — the host fires the approved
+    // fallback or stops and reports. Silent waiting is a product
+    // failure, not patience. CLI lanes default to the backend's own
+    // hard timeout (300s); host-driven lanes declare budgetSecs.
+    const budgetSecs = (declared && typeof declared === "object" && declared.budgetSecs) || 300;
     return {
       stepId: step.id,
       duty: step.role,
@@ -57,6 +75,9 @@ export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, liv
       // Part of the plan, so the user approves the collection route too.
       capture: captureFileFor(recipe.id, step.id),
       midRunInput,
+      fallback,
+      fallbackMidRunInput,
+      budgetSecs,
     };
   });
   const estimate = estimateRun(recipe, brief || "", { assignments });
@@ -71,19 +92,24 @@ export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, liv
     live,
     backendLabel,
     requiresApproval: true,
-    hasMidRunInput: lanes.some((l) => l.midRunInput),
+    // Worst case counts: if a lane's FALLBACK needs the user mid-run,
+    // the plan says so up front, even when the primary route does not.
+    hasMidRunInput: lanes.some((l) => l.midRunInput || l.fallbackMidRunInput),
+    runBudgetSecs: lanes.reduce((sum, l) => sum + l.budgetSecs, 0) * rounds,
   };
   plan.planId = createHash("sha256")
-    .update(JSON.stringify({ recipeId: plan.recipeId, brief: brief || "", rounds, lanes: lanes.map((l) => [l.stepId, l.provider, l.effort, l.door, l.capture, l.midRunInput]), live }))
+    .update(JSON.stringify({ recipeId: plan.recipeId, brief: brief || "", rounds, lanes: lanes.map((l) => [l.stepId, l.provider, l.effort, l.door, l.capture, l.midRunInput, l.fallback, l.fallbackMidRunInput, l.budgetSecs]), live }))
     .digest("hex")
     .slice(0, 12);
+  const mins = (s) => `${Math.round(s / 60)} minute${Math.round(s / 60) === 1 ? "" : "s"}`;
   // Plain-language lines for the host agent to read to the user verbatim.
   plan.lines = [
     `Job: ${recipe.name} — at most ${recipe.roundCap} round${recipe.roundCap === 1 ? "" : "s"}, running ${rounds}.`,
-    ...lanes.map((l) => `${l.duty}: ${PROVIDER_NAMES[l.provider] || l.provider} (${l.modelClass} class, ${l.effort} effort), running in ${l.door}. Its answer is saved to ${l.capture}.`),
+    ...lanes.map((l) => `${l.duty}: ${PROVIDER_NAMES[l.provider] || l.provider} (${l.modelClass} class, ${l.effort} effort), running in ${l.door}. Its answer is saved to ${l.capture}.${l.fallback ? ` If that route fails, the approved fallback is: ${l.fallback}.` : ""}`),
     ...(plan.hasMidRunInput
-      ? [`Warning: ${lanes.filter((l) => l.midRunInput).map((l) => l.duty).join(", ")} will need you again mid-run (a tap, a code, or an approval on that surface). Runs are meant to need you once — for this plan's approval. Only say yes if you accept being pulled back in.`]
+      ? [`Warning: ${lanes.filter((l) => l.midRunInput || l.fallbackMidRunInput).map((l) => l.duty).join(", ")} will need you again mid-run (a tap, a code, or an approval on that surface). Runs are meant to need you once — for this plan's approval. Only say yes if you accept being pulled back in.`]
       : []),
+    `Time budget: each helper gets up to ${mins(Math.max(...lanes.map((l) => l.budgetSecs)))}; if the whole job runs past about ${mins(plan.runBudgetSecs)}, it stops and reports what it has. It never waits silently.`,
     `Estimated usage: about ${(estimate.perRoundTokens * rounds).toLocaleString()} tokens for ${rounds} round${rounds === 1 ? "" : "s"} (at most ${estimate.maxTokens.toLocaleString()} if every allowed round runs). Nothing runs until you say yes.`,
   ];
   return plan;
