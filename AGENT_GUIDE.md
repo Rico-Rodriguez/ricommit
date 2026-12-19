@@ -105,14 +105,26 @@ this product exists to prevent (see AUDIT.md, the Dec 18 case study).
   `record-lane` against the approved plan, then `collect` — never
   hand-run off the record and presented as a Ricommit run.
 
-## Connecting helpers — doors, in priority order
+## Connecting helpers — doors
+
+**Start from what the user already has.** Most people have their
+helpers as web chats and apps they already pay for and stay signed
+into. That is the normal setup, not a fallback: a web-chat lane on the
+standing sheet is a first-class lane. Never make a user install a
+program, a CLI, or anything else as the price of a first run.
+
+When several routes to the SAME helper exist, prefer them in this
+order — it ranks reliability, not worth:
 
 1. **The helper's own program** on your machine (headless mode). No
-   browser. This is the default route.
+   browser, nothing needs the user mid-run — the fastest, sturdiest
+   door when it is already there.
 2. **Agent-to-agent liaison** — the helper exists as an agent you can
    message; the packet travels as a message.
-3. **The helper's web chat interface** — LAST RESORT ONLY. Slow and
-   brittle. Never the primary route for a helper that offers 1 or 2.
+3. **The helper's web chat interface** — slower and more brittle
+   (uploads fail silently, pages change), so it needs the receipt
+   rule below and honest capture. For most users it is also the only
+   door they have, and it works when driven carefully.
 
 **Delivering files through door 3 — the receipt rule.** A web-chat
 lane has not received an attachment until the helper's own words or

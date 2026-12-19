@@ -44,6 +44,20 @@ npm test             # engine / quota / disagreement tests
 
 No dependencies to install — Node 20+ built-ins only.
 
+## The normal setup
+
+Ricommit was born in an r/MuseAgent thread: a non-coder, tired of
+being the copy-paste middleman between the AIs they already pay for.
+So the normal setup is the one they have — **web chats and apps,
+already signed in**. No installs, no API keys, no terminal. The user
+tells their agent once which helper takes which duty; that choice is
+saved as a standing staffing sheet (`staffing` in the CLI) and reused
+on every later run. What the user approves each time is the plan for
+that job — never the staffing ritual again. Helper programs (CLIs)
+are a sturdier door when they happen to exist, never a requirement.
+Every run ends with a one-page review record (`report`) the user can
+read or share.
+
 ## Install as a skill (for agents)
 
 Users do not install or operate Ricommit themselves. They tell their agent the sentence from ricommit.com; the agent does the rest.

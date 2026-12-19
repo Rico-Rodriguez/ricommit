@@ -34,9 +34,9 @@ say so — Step 0 cannot be done from the skill file alone.
 **The cold-start sequence — one order, no shortcuts:**
 
 1. **Step 0a** — explain access in plain words, then ASK (see below).
-2. **Step 0b** — verify ONLY what the user named, and record each check with `verify`.
-3. **Step 0c** — the user picks the staffing (or explicitly says "you pick").
-4. **Step 0d** — agree fallbacks and time budgets.
+2. **Step 0b** — verify ONLY what the user named, and record each check with `verify`. This is your silent chore while building a plan — the user never watches it and is never asked about it.
+3. **Step 0c** — the user picks the staffing ONCE (or explicitly says "you pick"); record it as the standing sheet with `staffing`. Later runs reuse the sheet without asking.
+4. **Step 0d** — agree fallbacks and time budgets (also recorded once, in the sheet's surfaces).
 5. `plan` → show the user the plan's lines → **`approve`** with the user's own words → `run --approval <token>`.
 
 Do not run `health` or probe anything before Step 0a — checking what
@@ -69,22 +69,39 @@ wrong in the same way).
   not go to some of these services? The brief and its files travel to
   whichever helpers are staffed — the user decides who may see what
   BEFORE anything is sent. Do NOT probe, scan, or test a single lane
-  before this conversation happens. On later runs, ask again briefly:
-  staffing is picked per run, and verification records expire after
-  30 minutes.
-- **0b. Verify only what the user named.** Run `health --providers
-  <the named ones>` for the lanes the user said they have and approved
-  for use — health scoped this way does not touch unnamed lanes.
-  Report each one's honest state back in plain words (signed in,
-  blocked, unproven), then record each surface you checked with the
-  `verify` command above, using the exact label the plan will declare.
-  Lanes the user did not name do not get investigated.
-- **0c. The user picks the staffing.** Present the verified options
-  and ask which helper takes which duty. "You pick" from the user is
-  a valid answer and is recorded as the user's choice; silence, a
-  default, or your own preference is not. Only after the user has
-  chosen (or explicitly delegated the choice) do you build the plan
-  from their picks.
+  before this conversation happens. On later runs the staffing comes
+  from the standing sheet (Step 0c) — do not re-ask it. Ask again only
+  about what changed: a new job's privacy limits, or a surface the
+  user says is gone.
+- **0b. Verify only what the user named — silently.** Run
+  `health --providers <the named ones>` for the lanes the user said
+  they have and approved for use — health scoped this way does not
+  touch unnamed lanes. Record each surface you checked with the
+  `verify` command above, using the exact label the plan will
+  declare. Verification records expire after 30 minutes, so refresh
+  them as part of building each plan — quietly, in the background of
+  your own work. The user hears about verification only when a lane
+  they counted on cannot be reached; then say so plainly, with the
+  fallback the sheet already names or a fresh choice for them to
+  make. Lanes the user did not name do not get investigated.
+- **0c. The user picks the staffing — once.** Present the verified
+  options and ask which helper takes which duty. "You pick" from the
+  user is a valid answer and is recorded as the user's choice;
+  silence, a default, or your own preference is not. Record the
+  picks as the standing sheet:
+
+  ```bash
+  node bin/ricommit.mjs staffing --assignments '<json>' --surfaces '<json>'
+  ```
+
+  From then on, `plan` and `run` fall back to the sheet whenever
+  flags are omitted — build plans from it without re-asking. Re-ask
+  only when the user says to change the team, when a workflow runs
+  whose steps the sheet does not cover yet (ask for those steps
+  once, then add them to the sheet), or when a sheet lane is
+  unreachable and no approved fallback covers it. What the user
+  still approves every time is the PLAN — the job, the evidence,
+  the estimate — never the staffing ritual again.
 
 **Pre-flight approval — mandatory, no exceptions.** The owner approves
 every run before it starts. Never run a job on a standing approval, a

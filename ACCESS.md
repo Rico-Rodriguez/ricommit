@@ -8,7 +8,13 @@ is only half the question. The other half is "how may I reach them?"
 
 ## The routes, best first
 
-**1. The helper's own program on your computer (best).**
+Start where you already are. If your helpers are web chats in your
+browser — the way most people have them — that is a normal, working
+setup, and your agent uses those. The list below ranks the routes by
+how sturdy they are **when more than one exists for the same
+helper**. It is never a list of things you must go install.
+
+**1. The helper's own program on your computer (sturdiest).**
 Most AI services offer a small program (a "CLI") that runs in a
 terminal: Codex, Claude Code, Gemini CLI. Your agent runs it directly,
 hands it the packet, and gets the answer back as text — no windows, no

@@ -21,7 +21,7 @@
 
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { runRecipe } from "../src/engine.js";
 import { RECIPES, getRecipe } from "../src/recipes.js";
@@ -34,6 +34,7 @@ import { manifestHash } from "../src/canonical.js";
 import { parseClaims } from "../src/claims.js";
 import { findDisagreements } from "../src/disagreement.js";
 import { renderReport } from "../src/report.js";
+import { loadStaffing, saveStaffing, applyStaffing } from "../src/staffing.js";
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -67,10 +68,11 @@ function usage() {
       "node bin/ricommit.mjs record-lane (--approval <token> | --run <run-id>) --step <step-id> --file <path> [--round <n>]",
       "node bin/ricommit.mjs collect --run <run-id>",
       "node bin/ricommit.mjs report [--decision <id>] — render a run's one-page review record (Markdown + HTML) into ricommit-out/; defaults to the latest decision",
+      "node bin/ricommit.mjs staffing [--assignments '<json>'] [--surfaces '<json>'] [--clear] — show or record the standing staffing sheet (the team the user picked once); plans fall back to it",
     ],
     recipes: RECIPES.map(({ id, name, roundCap, steps }) => ({ id, name, roundCap, stepIds: steps.map((s) => s.id) })),
     recipeAliases: Object.fromEntries(RECIPE_ALIASES),
-    stores: "data/verifications.json, data/approvals.json (plans + approval tokens), data/host-runs.json, data/decisions.json — each overridable by RICOMMIT_VERIFICATIONS_FILE / RICOMMIT_APPROVALS_FILE / RICOMMIT_HOST_RUNS_FILE / RICOMMIT_DECISIONS_FILE (operator-level controls, e.g. for tests and per-install layouts).",
+    stores: "data/verifications.json, data/approvals.json (plans + approval tokens), data/host-runs.json, data/decisions.json, data/staffing.json (the standing staffing sheet) — each overridable by RICOMMIT_VERIFICATIONS_FILE / RICOMMIT_APPROVALS_FILE / RICOMMIT_HOST_RUNS_FILE / RICOMMIT_DECISIONS_FILE / RICOMMIT_STAFFING_FILE (operator-level controls, e.g. for tests and per-install layouts).",
   };
 }
 
@@ -255,6 +257,22 @@ function approvalsFile() {
 function hostRunsFile() {
   return process.env.RICOMMIT_HOST_RUNS_FILE || join(repoRoot, "data", "host-runs.json");
 }
+function staffingFile() {
+  return process.env.RICOMMIT_STAFFING_FILE || join(repoRoot, "data", "staffing.json");
+}
+
+// The standing staffing sheet (Step 0c, decided once): when a plan or
+// run omits --assignments/--surfaces, the sheet fills the gaps. Explicit
+// flags always win. Returns true when a sheet was applied.
+function applySheet(options) {
+  if (options.demo) return false;
+  const sheet = loadStaffing(staffingFile());
+  if (!sheet) return false;
+  const merged = applyStaffing(options, sheet);
+  options.assignments = merged.assignments;
+  options.surfaces = merged.surfaces;
+  return true;
+}
 
 async function addToDecisionLog(result, { plan = null, consent = null } = {}) {
   const log = new DecisionLog(decisionsFile());
@@ -340,6 +358,7 @@ async function verify(args) {
 // and only then calls `run` with the approval token.
 async function plan(args) {
   const options = parseRunArgs(args);
+  const usedStaffingSheet = applySheet(options);
   const { backend, live, verifiedLive } = await selectFor(options);
   const p = buildPlan({
     recipeId: options.recipeId,
@@ -359,7 +378,7 @@ async function plan(args) {
     return;
   }
   savePlan(approvalsFile(), { planId: p.planId, canonical: p.canonical, manifestHash: p.manifestHash });
-  print({ ok: true, command: "plan", verifiedLive, plan: p });
+  print({ ok: true, command: "plan", verifiedLive, usedStaffingSheet, plan: p });
 }
 
 // The user's yes, as its own recorded act. Issues the single-use token
@@ -389,6 +408,7 @@ async function approve(args) {
 
 async function run(args) {
   const options = parseRunArgs(args);
+  applySheet(options);
   const { backend, live, backendHealth } = await selectFor(options);
 
   const p = buildPlan({
@@ -494,6 +514,40 @@ async function run(args) {
 
   print(output);
   if (result.status !== "completed") process.exitCode = 1;
+}
+
+// --- The standing staffing sheet --------------------------------------
+// `staffing` with no flags shows the sheet. With --assignments /
+// --surfaces (or the -file variants) it merges those choices in and
+// saves — this is how the user's once-made team decision is recorded.
+// --clear removes the sheet (future plans ask again).
+async function staffing(args) {
+  const { positional, flags } = parseFlags(args, { booleans: ["clear"] });
+  if (positional.length) throw new Error("staffing takes only --assignments, --surfaces (or their -file variants), --note, --clear.");
+  const known = ["assignments", "assignments-file", "surfaces", "surfaces-file", "note", "clear"];
+  for (const name of Object.keys(flags)) if (!known.includes(name)) throw new Error(`Unknown option: --${name}`);
+  const file = staffingFile();
+  if (flags.clear) {
+    if (existsSync(file)) rmSync(file);
+    print({ ok: true, command: "staffing", cleared: true });
+    return;
+  }
+  const hasUpdate = flags.assignments || flags["assignments-file"] || flags.surfaces || flags["surfaces-file"] || flags.note;
+  if (!hasUpdate) {
+    const sheet = loadStaffing(file);
+    print({ ok: true, command: "staffing", sheet: sheet || null, note: sheet ? undefined : "No standing staffing sheet yet — the next plan asks the user to pick the team, then records it here." });
+    return;
+  }
+  const current = loadStaffing(file) || { assignments: {}, surfaces: {} };
+  const next = { assignments: { ...current.assignments }, surfaces: { ...current.surfaces }, note: flags.note ?? current.note ?? null };
+  if (flags.assignments && flags["assignments-file"]) throw new Error("Pass either --assignments or --assignments-file, not both.");
+  if (flags.surfaces && flags["surfaces-file"]) throw new Error("Pass either --surfaces or --surfaces-file, not both.");
+  if (flags.assignments) next.assignments = { ...next.assignments, ...parseJsonFlag("assignments", flags.assignments) };
+  if (flags["assignments-file"]) next.assignments = { ...next.assignments, ...readJsonFileFlag("assignments-file", flags["assignments-file"]) };
+  if (flags.surfaces) next.surfaces = { ...next.surfaces, ...parseJsonFlag("surfaces", flags.surfaces) };
+  if (flags["surfaces-file"]) next.surfaces = { ...next.surfaces, ...readJsonFileFlag("surfaces-file", flags["surfaces-file"]) };
+  const saved = saveStaffing(file, next);
+  print({ ok: true, command: "staffing", saved: true, sheet: saved });
 }
 
 // --- The review record (report) ---------------------------------------
@@ -691,6 +745,8 @@ try {
     await recordLane(args);
   } else if (command === "collect") {
     await collect(args);
+  } else if (command === "staffing") {
+    await staffing(args);
   } else if (command === "report") {
     await report(args);
   } else if (command === "help" || command === "--help" || command === "-h") {

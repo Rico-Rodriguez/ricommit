@@ -646,3 +646,23 @@ output. Implemented the same night at the owner's order:
   sheet instead of per-run staffing, and convergence counting at the
   finding level. A poteto-aware re-run of the feasibility question is
   prepped (background v2) for the owner's call.
+
+## Dec 18, 2026 (late night) — re-aimed at the Reddit poster's setup
+
+The owner flagged that the feasibility work had drifted from the
+original r/MuseAgent thread's roadblocks (non-coder, copy-paste
+middleman, cannot use CLIs/SSH/MCPs/APIs, duct-tape workarounds) and
+ordered a re-aim, plus the standing staffing sheet both feasibility
+attackers recommended. Shipped:
+
+- `src/staffing.js` + a `staffing` CLI command: the user's team is
+  decided ONCE and saved (data/staffing.json); `plan`/`run` fall back
+  to the sheet, explicit flags win per step and per field. SKILL.md
+  Step 0c rewritten to match; verification (Step 0b) reframed as the
+  agent's silent chore during plan-building — the gate still enforces
+  fresh records in code, the user just never watches the ritual.
+- Doors reframed in AGENT_GUIDE.md and ACCESS.md: start from what the
+  user already has — web chats are the normal first-class door; the
+  program > liaison > web ranking now applies only when several
+  routes to the same helper exist. README gained "The normal setup".
+- Tests 60 → 63.
