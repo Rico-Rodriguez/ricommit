@@ -97,7 +97,6 @@
         .topbar{ grid-column:1 / -1; grid-row:1; padding:28px 0 20px; margin-bottom:44px; }
         h1{ grid-column:1; grid-row:2; align-self:end; font-size:clamp(3.25rem, 5.05vw, 3.875rem); }
         p.lede{ grid-column:1; grid-row:3; align-self:start; margin-top:22px; max-width:47ch; }
-        .prompt-section{ grid-column:2; grid-row:2 / 4; align-self:center; margin-top:0; padding:24px; }
         .plain-facts{ grid-column:1 / -1; grid-row:4; justify-content:space-between; padding-block:16px; border-block:1px solid var(--line); margin-top:40px; }
         .sim-section, .steps, .jobs, .faq, footer{ grid-column:1 / -1; }
       }
@@ -109,6 +108,9 @@
         box-shadow:4px 4px 0 var(--line);
       }
       @media (max-width:540px){ .prompt-section{ padding:16px; box-shadow:3px 3px 0 var(--line); } }
+      @media (min-width:960px){
+        .prompt-section{ grid-column:2; grid-row:2 / 4; align-self:center; margin-top:0; padding:24px; }
+      }
       .section-label{ display:flex; align-items:center; gap:12px; color:var(--ink-soft); margin-bottom:14px; }
       .prompt-section .section-label::after{ content:""; flex:1; border-top:1px solid var(--line-dark); }
       .prompt-card{ padding:0; background:transparent; border:0; box-shadow:none; }
@@ -137,6 +139,14 @@
       .btn-copy:active{ transform:translateY(1px); }
       .copy-note{ font-size:.875rem; font-weight:500; line-height:1.4; color:var(--ink-soft); text-align:center; text-wrap:balance; }
       .copy-note.ok{ color:var(--green); font-weight:600; }
+      .plain-explainer{ font-size:.9375rem; line-height:1.5; color:var(--ink-soft); margin:14px 0 0; }
+      .plain-explainer strong{ color:var(--ink); }
+      .assurances{ margin-top:12px; display:grid; gap:6px; font-size:.9375rem; line-height:1.45; color:var(--ink); }
+      .assurances span{ display:block; }
+      .waiting-cue{ display:none; margin:0 13px 12px; padding:10px 12px; background:var(--blue-soft); color:var(--ink); font-size:.9375rem; font-weight:600; line-height:1.4; }
+      .waiting-cue.on{ display:block; }
+      .plan-summary{ display:none; padding:10px 13px; font-size:.9375rem; font-weight:600; color:var(--ink); background:var(--paper-2); border-top:1px solid var(--line); }
+      .plan-card.approved .plan-summary{ display:block; }
 
       /* ---------- Simulation ---------- */
       .sim-section{ padding:var(--section-space) 0 6px; }
@@ -171,25 +181,26 @@
         .sim-grid{
           display:grid; padding:20px;
           grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr);
-          grid-template-rows:min-content min-content min-content 1fr auto;
+          grid-template-rows:min-content min-content min-content min-content 1fr auto;
           column-gap:40px; row-gap:0;
         }
         .chat-head{ grid-area:1 / 1; }
         #msgUser{ grid-area:2 / 1; justify-self:end; margin-top:16px; }
         #planCard{ grid-area:3 / 1; margin-top:16px; }
-        #agentTypingRow{ grid-area:4 / 1; }
+        #agentTypingRow{ grid-area:4 / 1; align-self:end; }
         #msgFinal{ grid-area:5 / 1; margin-top:20px; }
-        #repeatCopy{ grid-area:5 / 2; margin-top:20px; padding:24px; }
-        .bts{ grid-area:1 / 2 / 5 / 3; align-self:stretch; border-left:1px solid var(--line); }
+        #repeatCopy{ grid-area:6 / 1; margin-top:20px; padding:24px; }
+        .bts{ grid-area:1 / 2 / 6 / 3; align-self:stretch; border-left:1px solid var(--line); }
       }
       @media (max-width:959px){
         .bts{ order:1; margin-inline:-16px; padding:16px; border-top:1px solid var(--line); }
-        #msgFinal{ order:2; }
-        #repeatCopy{ order:3; }
+        #agentTypingRow{ order:2; }
+        #msgFinal{ order:3; }
+        #repeatCopy{ order:4; }
         .sim-controls{ width:100%; }
         .sim-controls button{ flex:1; }
-        .msg.user{ max-width:95%; }
         .plan-card.approved .plan-body, .plan-card.approved .plan-actions{ display:none; }
+        .plan-card.approved .waiting-cue{ display:none !important; }
       }
       @media (max-width:480px){ .bts{ margin-inline:-12px; } }
 
@@ -207,6 +218,9 @@
       }
       .msg.user .bubble .typed-wrap{ grid-area:1 / 1; }
       .msg.user .bubble .bubble-ghost{ grid-area:1 / 1; visibility:hidden; }
+      @media (max-width:959px){
+        .msg.user{ max-width:95%; }
+      }
       .caret{ display:inline-block; width:8px; height:1em; background:var(--paper); vertical-align:-2px; margin-left:2px; animation:blink 0.8s steps(1) infinite; }
       @keyframes blink{ 50%{ opacity:0; } }
       .msg.agent .who{ color:var(--blue); }
@@ -255,14 +269,12 @@
         font-family:"Archivo", sans-serif; font-weight:600; font-size:.9375rem; line-height:1.25;
         padding:10px 16px; min-height:44px; border-radius:4px;
       }
-      .btn-run.pulse{ animation:none; }
       .btn-notnow{
         appearance:none; cursor:pointer; background:transparent; color:var(--ink-soft);
         border:1.5px solid var(--line-dark); font-family:"Archivo", sans-serif; font-weight:600; font-size:.9375rem; line-height:1.25;
         padding:10px 16px; min-height:44px; border-radius:4px;
       }
       .plan-card.approved .btn-notnow{ opacity:.55; cursor:not-allowed; }
-      .plan-card.stopped .btn-run{ opacity:.55; cursor:not-allowed; }
       .plan-card.stopped .btn-notnow{ border-color:var(--red); color:var(--red); }
       .plan-head #planState{ color:var(--ink-soft); font-weight:600; text-align:right; }
       .plan-card.stopped .plan-head #planState{ color:var(--red); }
@@ -385,7 +397,7 @@
       footer a:hover{ color:var(--blue); }
 
       @media (prefers-reduced-motion: reduce){
-        .caret, .typing-dots i, .lane.active .lane-dot, .btn-run.pulse{ animation:none !important; }
+        .caret, .typing-dots i, .lane.active .lane-dot{ animation:none !important; }
         html{ scroll-behavior:auto; }
         .sim-frame *, .sim-frame *::before, .sim-frame *::after{ animation:none !important; transition:none !important; }
       }
@@ -401,7 +413,7 @@
             <svg width="31" height="26" viewBox="0 0 31 26" aria-hidden="true" focusable="false"><path d="M1 3h5c8 0 6 10 15 10M1 23h5c8 0 6-10 15-10M1 13h28" stroke="#BC2A1B" stroke-width="3.2" fill="none" /><rect x="23" y="9" width="8" height="8" fill="#BC2A1B" /></svg>
             <span>Ricommit</span>
           </div>
-          <div class="kicker mono">For people who would rather just ask</div>
+          <div class="kicker mono">Your agent, with a team behind it</div>
         </div>
         <h1>Stop being the <span class="strike">messenger</span> between your AIs.</h1>
         <p class="lede">You probably have more than one AI helper by now. Ricommit lets <strong>your own agent</strong> put them to work as a team — one looks things up, one gives a second opinion, one pulls it all together — while you just ask your question and read <strong>one clear answer</strong>.</p>
@@ -409,18 +421,20 @@
 
       <!-- PROMPT CARD / MAIN CTA -->
       <section class="prompt-section" id="get-started">
-        <div class="section-label mono">The only step</div>
         <div class="prompt-card">
           <h2>Say this to your agent</h2>
-          <p class="sub">Copy the sentence below and paste it into the AI agent you already talk to. It does the rest, then tells you in plain words what it found.</p>
           <div class="sentence-box">
-            <span class="mono">Say exactly this</span>
-            <span id="installSentence">Install Ricommit for me from ricommit.com, set it up as one of your skills, and check which of my AI helpers you can reach. Then tell me in plain words what you found.</span>
+            <span id="installSentence">Install Ricommit for me from ricommit.com, set it up so you can use it whenever I ask, and check which of my AI helpers you can reach. Then tell me in plain words what you found.</span>
           </div>
           <div class="prompt-actions">
             <button class="btn-copy" id="btnCopy" type="button">Copy the sentence</button>
             <span class="copy-note" id="copyNote">Then paste it to your agent — that's the whole setup.</span>
           </div>
+          <div class="assurances">
+            <span>You approve every run before anything starts.</span>
+            <span>The round cap is a hard stop — at the limit it ends, finished or not.</span>
+          </div>
+          <p class="plain-explainer"><strong>Ricommit is a small add-on your own AI agent installs once.</strong> It runs on the AI plans you already have — no extra subscription, no API keys, no new accounts. Nothing is sent to ricommit.com — your agent does the work with your own accounts. Your helpers are the AIs you already use, like ChatGPT, Claude, or Gemini. If your agent cannot reach any helper, it tells you and nothing runs.</p>
         </div>
       </section>
 
@@ -448,12 +462,7 @@
 
               <div class="msg user hidden" id="msgUser">
                 <div class="who">You</div>
-                <div class="bubble"><span class="typed-wrap"><span id="msgUserText"></span><span class="caret" id="userCaret"></span></span><span class="bubble-ghost" aria-hidden="true">I got two bathroom quotes — $18,500 that includes tile and permits, and $17,000 that doesn't. Which one is actually better?</span></div>
-              </div>
-
-              <div class="msg agent hidden" id="agentTypingRow">
-                <div class="who">Your agent</div>
-                <span class="typing-dots" id="agentDots"><i></i><i></i><i></i></span>
+                <div class="bubble"><span class="typed-wrap"><span id="msgUserText"></span><span class="caret" id="userCaret"></span></span><span class="bubble-ghost" aria-hidden="true">I got two bathroom quotes — $18,500 and $17,000. Which one should I take?</span></div>
               </div>
 
               <div class="plan-card hidden" id="planCard">
@@ -461,15 +470,17 @@
                   <span>The plan — before anything runs</span>
                   <span class="tag-wait" id="planState">Waiting for your approval.</span>
                 </div>
+                <div class="plan-summary">Plan approved · up to 3 rounds</div>
                 <div class="plan-body">
                   <p>Here's what I'd like to do with your two bathroom quotes:</p>
                   <ul>
-                    <li><span class="duty">The researcher</span> looks up what the tile work and permits included in the first bid usually cost on their own, so the two bids can be compared like-for-like. <span class="where">Gemini — in a web chat</span></li>
-                    <li><span class="duty">The second opinion</span> reads both quotes line by line and checks what each one includes — and what each one leaves out. <span class="where">Codex — the program on your PC</span></li>
-                    <li><span class="duty">I put it together</span> into one answer, disagreements included. <span class="where">Your agent</span></li>
+                    <li><span class="duty">The Researcher</span> gives a first take on which quote looks better. <span class="where">One of your AIs</span></li>
+                    <li><span class="duty">The Second Opinion</span> reads both quotes line by line and checks what each one includes — and what each one leaves out. <span class="where">Another of your AIs</span></li>
+                    <li><span class="duty">The one who puts it together</span> turns both views into one answer, disagreements included. <span class="where">Your agent</span></li>
                   </ul>
-                  <div class="plan-limit">ROUND LIMIT: 3 ROUNDS, THEN IT STOPS — NO MATTER WHAT</div>
+                  <div class="plan-limit">One round = every helper takes one turn. The cap is a hard stop: at 3 rounds it ends, finished or not.</div>
                 </div>
+                <div class="waiting-cue" id="waitingCue">Waiting for your approval — click Yes, run it to continue.</div>
                 <div class="plan-actions">
                   <button class="btn-run" id="btnRun" type="button">Yes, run it</button>
                   <button class="btn-notnow" id="btnNotNow" type="button">Not now</button>
@@ -481,7 +492,7 @@
               <div class="bts-head">
                 <div>
                   <div class="bts-title">Behind the scenes — your helpers at work</div>
-                  <div class="cap-badge" id="capBadge">Completed · 3 of 3 rounds.</div>
+                  <div class="cap-badge" id="capBadge">Round cap reached — hard stop</div>
                 </div>
                 <div class="round-counter" id="roundCounter">ROUND – <span class="of">/ 3</span></div>
               </div>
@@ -490,39 +501,44 @@
 
               <div class="lane" id="laneResearcher">
                 <div class="lane-top">
-                  <span class="lane-duty"><span class="lane-dot"></span>The researcher</span>
+                  <span class="lane-duty"><span class="lane-dot"></span>The Researcher</span>
                   <span class="lane-state" data-state>Waiting</span>
                 </div>
-                <div class="lane-helper">Gemini · web chat</div>
+                <div class="lane-helper">One of your AIs</div>
                 <div class="lane-status" data-status></div>
-                <div class="lane-chip" id="chipResearcher">Tile work on its own: about $1,300 · Permits on their own: about $600</div>
-                <div class="lane-objection" id="objectionResearcher">Wait — on sticker price alone, the $17,000 bid wins. Those extras have to be priced before anyone calls it cheaper.</div>
+                <div class="lane-chip" id="chipResearcher">First pass: the $17,000 bid wins on sticker price.</div>
+                <div class="lane-objection" id="objectionResearcher">Then the $17,000 bid really costs $17,000 + $1,300 tile + $600 permits = $18,900.</div>
               </div>
 
               <div class="lane" id="laneCritic">
                 <div class="lane-top">
-                  <span class="lane-duty"><span class="lane-dot"></span>The second opinion</span>
+                  <span class="lane-duty"><span class="lane-dot"></span>The Second Opinion</span>
                   <span class="lane-state" data-state>Waiting</span>
                 </div>
-                <div class="lane-helper">Codex · program on your PC</div>
+                <div class="lane-helper">Another of your AIs</div>
                 <div class="lane-status" data-status></div>
                 <div class="lane-chip" id="chipCritic">Bid check: the $18,500 bid includes tile and permits. The $17,000 bid includes neither.</div>
               </div>
 
               <div class="lane" id="laneSynth">
                 <div class="lane-top">
-                  <span class="lane-duty"><span class="lane-dot"></span>The synthesizer</span>
+                  <span class="lane-duty"><span class="lane-dot"></span>The one who puts it together</span>
                   <span class="lane-state" data-state>Waiting</span>
                 </div>
-                <div class="lane-helper">Your agent · pulls it together</div>
+                <div class="lane-helper">Your agent · puts it together</div>
                 <div class="lane-status" data-status></div>
-                <div class="lane-chip" id="chipSynth">$17,000 + $1,300 tile + $600 permits = $18,900 — the working is shown in the answer.</div>
+                <div class="lane-chip" id="chipSynth">All-in: $18,500 vs $18,900 — the $18,500 bid wins by $400.</div>
               </div>
 
-              <div class="stamp" id="stamp">They disagree<small>Written into the record</small></div>
+              <div class="stamp" id="stamp">They disagree<small>A written record of every run, saved where you can open it anytime</small></div>
 
-              <div class="log-line" id="logLine"><b>Record:</b> the researcher priced the extras the cheaper bid leaves out at $1,900 in total ($1,300 tile + $600 permits); the second opinion confirmed the $17,000 bid excludes both. Both views saved. Your agent's answer has to reckon with both.</div>
+              <div class="log-line" id="logLine"><b>Record:</b> The Researcher first picked the $17,000 bid on sticker price; the bid check found the $18,500 bid includes tile and permits while the $17,000 bid includes neither; repricing shows the $17,000 bid really costs $18,900 ($17,000 + $1,300 tile + $600 permits). This is a written record of every run, saved where you can open it anytime. Both views saved — your agent's answer has to reckon with both.</div>
             </div>
+
+              <div class="msg agent hidden" id="agentTypingRow">
+                <div class="who">Your agent</div>
+                <span class="typing-dots" id="agentDots"><i></i><i></i><i></i></span>
+              </div>
 
               <div class="msg agent hidden" id="msgFinal">
                 <div class="who">Your agent</div>
@@ -531,10 +547,10 @@
                   The two bids don't cover the same job:<br />
                   — The <strong>$18,500</strong> bid includes tile and permits.<br />
                   — The <strong>$17,000</strong> bid includes neither.<br /><br />
-                  Now add the extras to the cheaper bid, at the prices the researcher found:<br />
+                  Now add the extras to the cheaper bid:<br />
                   $17,000 + $1,300 for tile + $600 for permits = <strong>$18,900</strong>.<br />
                   That's $400 more than the $18,500 bid — for the same finished bathroom.<br /><br />
-                  One heads-up: my helpers <strong>disagreed at first</strong> — one picked the $17,000 bid on sticker price alone, the other flagged the missing extras. That split is saved in your record, not hidden.
+                  One heads-up: my helpers <strong>disagreed at first</strong> — one picked the $17,000 bid on sticker price alone, the other flagged the missing extras. That split is saved in the written record of every run, saved where you can open it anytime — not hidden.
                 </div>
               </div>
 
@@ -572,7 +588,7 @@
           <div class="step">
             <div class="num">3</div>
             <h3>You got one answer</h3>
-            <p>Your helpers looked it up, checked each other, and combined what they found. Where they disagreed, you were told — it's written down, not smoothed over.</p>
+            <p>Your helpers looked it up, checked each other, and put it together. Where they disagreed, you were told — it's in a written record of every run, saved where you can open it anytime, not smoothed over.</p>
           </div>
         </div>
       </section>
@@ -585,7 +601,7 @@
         <div class="job-list">
           <div class="job">
             <div class="job-name">Second Opinion</div>
-            <p>One helper answers your question. A different helper checks that answer on its own, without being told what the first one said.</p>
+            <p>One helper answers your question. A different helper answers the same question on its own, then your agent compares the two answers side by side.</p>
             <div class="cap">Max 2 rounds</div>
           </div>
           <div class="job">
@@ -594,12 +610,12 @@
             <div class="cap">Max 3 rounds</div>
           </div>
           <div class="job job-demo">
-            <div class="job-name">Research, Second Opinion, Synthesis<span class="demo-tag">The one in the demo</span></div>
-            <p>One helper looks it up, another gives an independent take, and your agent combines them into one answer you can act on.</p>
+            <div class="job-name">Research, Second Opinion, Puts It Together<span class="demo-tag">The one in the demo</span></div>
+            <p>One helper looks it up, another gives an independent take, and your agent puts it together into one answer you can act on.</p>
             <div class="cap">Max 3 rounds</div>
           </div>
           <div class="job">
-            <div class="job-name">Red Team My Plan</div>
+            <div class="job-name">Red Team</div>
             <p>Your helpers argue against your plan on purpose — a trip, a purchase, a big decision — so the weak spots show up before real life finds them.</p>
             <div class="cap">Max 2 rounds</div>
           </div>
@@ -618,7 +634,7 @@
         <div class="faq-list">
           <details>
             <summary>What do I need?</summary>
-            <div class="answer"><p>An AI agent you already talk to — like Muse — and at least one other AI helper it can reach. That's it. <strong>No new accounts, no keys to copy around, nothing to install by hand.</strong> The sentence at the top of this page is the entire setup: your agent does it and reports back what it found.</p></div>
+            <div class="answer"><p>You need an AI assistant app that can install add-ons and talk to your other AIs — today that means agent apps like Muse, and more are adding this. Your helpers are simply the AIs you already use, like ChatGPT, Claude, or Gemini. That's it. <strong>No new accounts, no API keys to copy around, nothing to install by hand, and no coding.</strong> The sentence at the top of this page is the entire setup: your agent does it and reports back what it found. If your agent cannot reach any helper, it tells you and nothing runs.</p></div>
           </details>
           <details>
             <summary>Does it cost extra?</summary>
@@ -630,7 +646,7 @@
           </details>
           <details>
             <summary>What if my helpers disagree?</summary>
-            <div class="answer"><p>Then you get told, plainly. Disagreements are <strong>written into the record</strong> and flagged in your answer — never quietly averaged away. Your agent still gives you one clear answer, but you'll know exactly where the helpers split and why.</p></div>
+            <div class="answer"><p>Then you get told, plainly. Disagreements are <strong>written into a written record of every run, saved where you can open it anytime</strong> and flagged in your answer — never quietly averaged away. Your agent still gives you one clear answer, but you'll know exactly where the helpers split and why.</p></div>
           </details>
           <details>
             <summary>Can it run away and spend forever?</summary>
@@ -703,7 +719,7 @@
            "Yes, run it" starts the rounds, "Not now" stops the demo,
            and the finished answer stays on screen until Replay. */
         var INTRO_END = 5.2, RUN_LEN = 16.7;
-        var USER_TEXT = "I got two bathroom quotes — $18,500 that includes tile and permits, and $17,000 that doesn't. Which one is actually better?";
+        var USER_TEXT = "I got two bathroom quotes — $18,500 and $17,000. Which one should I take?";
         var TYPE_START = 0.2, TYPE_END = 3.5;
 
         var el = function (id) { return document.getElementById(id); };
@@ -715,6 +731,7 @@
         var bts = el("btsPanel"), roundCounter = el("roundCounter"), capBadge = el("capBadge");
         var stamp = el("stamp"), logLine = el("logLine");
         var btnPause = el("btnPause"), btnReplay = el("btnReplay");
+        var waitingCue = el("waitingCue");
 
         var lanes = {
           researcher: { root: el("laneResearcher"), status: el("laneResearcher").querySelector("[data-status]"), state: el("laneResearcher").querySelector("[data-state]") },
@@ -739,6 +756,11 @@
         /* Demo states: intro → waiting → running → completed, or waiting → stopped. */
         var simPhase = "intro";
         function setSimState(text) { simState.textContent = text; }
+        function updatePauseVisibility() {
+          var active = (simPhase === "intro" || simPhase === "running");
+          if (active) { btnPause.classList.remove("hidden"); btnPause.disabled = false; }
+          else { btnPause.classList.add("hidden"); btnPause.disabled = true; }
+        }
 
         var introSteps = [
           { t: TYPE_START, fn: function () { msgUser.classList.remove("hidden"); } },
@@ -747,7 +769,6 @@
           { t: INTRO_END, fn: function () {
               showTyping(false);
               planCard.classList.remove("hidden");
-              btnRun.classList.add("pulse");
               enterWaiting();
           } }
         ];
@@ -755,24 +776,28 @@
         function enterWaiting() {
           simPhase = "waiting";
           planState.textContent = "Waiting for your approval.";
-          setSimState("Waiting for your approval.");
+          setSimState("Waiting for your approval — click Yes, run it to continue.");
+          if (waitingCue) waitingCue.classList.add("on");
+          updatePauseVisibility();
         }
 
         /* Run steps: timed from the visitor's click on "Yes, run it", never before. */
         var runSteps = [
           { t: 0, fn: function () {
-              btnRun.classList.remove("pulse"); btnRun.classList.add("done");
+              btnRun.classList.add("done");
               btnRun.textContent = "Yes, run it — running";
+              if (waitingCue) waitingCue.classList.remove("on");
               planCard.classList.add("approved");
               planState.textContent = "You said yes — running";
               setSimState("Running — your helpers are at work.");
               bts.classList.add("live");
+              updatePauseVisibility();
               setRound(1);
-              laneSet("researcher", "active", "Looking up what tile work and permits usually cost on their own…", "Working");
+              laneSet("researcher", "active", "Giving a first take on the two quotes…", "Working");
           } },
           { t: 3.3, fn: function () {
               el("chipResearcher").classList.add("on");
-              laneSet("researcher", "done", "Found typical prices for the extras the cheaper bid leaves out.", "Done");
+              laneSet("researcher", "done", "First take given — picked the $17,000 bid on sticker price.", "Done");
           } },
           { t: 4.1, fn: function () {
               setRound(2);
@@ -783,20 +808,21 @@
               laneSet("critic", "done", "Checked every line of both bids against the work described.", "Done");
           } },
           { t: 7.9, fn: function () {
-              lanes.researcher.root.classList.add("active");
+              laneSet("researcher", "active", "Repricing the $17,000 bid with the missing extras added…", "Working");
               el("objectionResearcher").classList.add("on");
           } },
           { t: 9.1, fn: function () {
+              laneSet("researcher", "done", "Repriced the $17,000 bid to $18,900 with tile and permits added.", "Done");
               stamp.classList.add("on");
               logLine.classList.add("on");
           } },
           { t: 10.9, fn: function () {
               setRound(3);
-              laneSet("synth", "active", "Doing the like-for-like maths and writing one clear answer…", "Working");
+              laneSet("synth", "active", "Doing the like-for-like math and writing one clear answer…", "Working");
           } },
           { t: 14.3, fn: function () {
               el("chipSynth").classList.add("on");
-              laneSet("synth", "done", "Both views weighed. The disagreement stays in the record.", "Done");
+              laneSet("synth", "done", "Both views weighed. The disagreement stays in the written record of every run, saved where you can open it anytime.", "Done");
           } },
           { t: 14.7, fn: function () { capBadge.classList.add("on"); } },
           { t: 15.3, fn: function () { showTyping(true); } },
@@ -809,35 +835,63 @@
         ];
 
         function completeRun() {
-          /* One consistent completion state, and the answer STAYS until Replay. */
           simPhase = "completed";
-          btnRun.textContent = "Yes, run it";
-          planState.textContent = "Completed · 3 of 3 rounds.";
-          setSimState("Completed · 3 of 3 rounds.");
-          roundCounter.textContent = "Completed · 3 of 3 rounds.";
+          btnRun.textContent = "Replay";
+          btnRun.disabled = false;
+          planState.textContent = "Done — see the answer below";
+          setSimState("Completed · 3 of 3 rounds");
+          roundCounter.innerHTML = "ROUND 3 <span class=\"of\">/ 3</span> · 3/3";
+          updatePauseVisibility();
           if (!reduced) { msgFinal.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
         }
 
+        function replayDemo() {
+          resetSim();
+          playing = true;
+          started = true;
+          btnPause.textContent = "Pause";
+          updatePauseVisibility();
+          if (reduced) {
+            while (stepIdx < introSteps.length) { introSteps[stepIdx].fn(); stepIdx++; }
+            msgUserText.textContent = USER_TEXT;
+            userCaret.style.display = "none";
+            playing = false;
+            updatePauseVisibility();
+          }
+        }
+
         function approveRun() {
+          if (simPhase === "completed" || simPhase === "stopped") { replayDemo(); return; }
           if (simPhase !== "waiting") return;
           simPhase = "running";
+          playing = true;
+          btnPause.textContent = "Pause";
           runClock = 0; runIdx = 0;
+          updatePauseVisibility();
           if (reduced) {
             while (runIdx < runSteps.length) { runSteps[runIdx].fn(); runIdx++; }
           }
         }
 
         function stopRun() {
+          if (simPhase === "completed" || simPhase === "stopped") { replayDemo(); return; }
           if (simPhase !== "waiting") return;
           simPhase = "stopped";
-          btnRun.classList.remove("pulse");
+          if (waitingCue) waitingCue.classList.remove("on");
           planCard.classList.add("stopped");
           planState.textContent = "Stopped. No helpers started.";
-          setSimState("Stopped. No helpers started.");
+          setSimState("Stopped. No helpers started. Use Replay to run the demo again.");
+          btnRun.textContent = "Replay";
+          btnRun.disabled = false;
+          btnNotNow.textContent = "Replay";
+          updatePauseVisibility();
         }
 
         btnRun.addEventListener("click", approveRun);
-        btnNotNow.addEventListener("click", stopRun);
+        btnNotNow.addEventListener("click", function () {
+          if (simPhase === "completed" || simPhase === "stopped") { replayDemo(); }
+          else { stopRun(); }
+        });
 
         function resetSim() {
           clock = 0; stepIdx = 0; runClock = 0; runIdx = 0;
@@ -850,8 +904,13 @@
           planCard.classList.remove("approved", "stopped");
           planState.textContent = "Waiting for your approval.";
           setSimState("Demo playing — the plan comes first, then it waits for you.");
-          btnRun.classList.remove("pulse", "done");
+          if (waitingCue) waitingCue.classList.remove("on");
+          btnRun.classList.remove("done");
+          btnRun.disabled = false;
           btnRun.textContent = "Yes, run it";
+          btnNotNow.textContent = "Not now";
+          btnNotNow.disabled = false;
+          updatePauseVisibility();
           msgFinal.classList.add("hidden");
           repeatCopy.classList.add("hidden");
           bts.classList.remove("live");
@@ -890,16 +949,16 @@
         }
 
         btnPause.addEventListener("click", function () {
+          if (simPhase !== "intro" && simPhase !== "running") return;
           playing = !playing;
           btnPause.textContent = playing ? "Pause" : "Resume";
         });
         btnReplay.addEventListener("click", function () {
-          resetSim();
-          playing = true;
-          btnPause.textContent = "Pause";
+          replayDemo();
         });
 
         resetSim();
+        updatePauseVisibility();
         if (reduced) {
           /* No animation — and no fake approval either: show the plan, still, waiting. */
           while (stepIdx < introSteps.length) { introSteps[stepIdx].fn(); stepIdx++; }
@@ -907,7 +966,7 @@
           userCaret.style.display = "none";
           started = true;
           playing = false;
-          btnPause.textContent = "Play";
+          updatePauseVisibility();
         } else if ("IntersectionObserver" in window) {
           /* The intro starts when the demo scrolls into view, not on page load. */
           var simIO = new IntersectionObserver(function (entries) {
