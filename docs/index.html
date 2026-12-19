@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
-    <link rel="icon" href="data:," />
-    <title>Ricommit — Landing V3 (Live Simulation)</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 31 26'%3E%3Cpath d='M1 3h5c8 0 6 10 15 10M1 23h5c8 0 6-10 15-10M1 13h28' stroke='%23BC2A1B' stroke-width='3.2' fill='none'/%3E%3Crect x='23' y='9' width='8' height='8' fill='%23BC2A1B'/%3E%3C/svg%3E" />
+    <title>Ricommit — Your agent, with a team behind it</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -20,7 +20,7 @@
         --card:#FFFDF8;
         --ink:#1D1A15;
         --ink-soft:#4A453B;
-        --ink-faint:#8A8375;
+        --ink-faint:#6D665B;
         --line:#D9D2C0;
         --line-dark:#B9B09A;
         --red:#BC2A1B;
@@ -28,6 +28,7 @@
         --blue:#1F3A7D;
         --blue-soft:#E4E9F5;
         --green:#2E6B34;
+        --section-space:clamp(40px, 5vw, 64px);
       }
       *{ box-sizing:border-box; }
       html{ scroll-behavior:smooth; }
@@ -42,114 +43,188 @@
       }
       .mono{
         font-family:"IBM Plex Mono", ui-monospace, monospace;
-        font-size:.72rem;
+        font-size:.75rem;
         letter-spacing:.09em;
         text-transform:uppercase;
       }
-      .wrap{ max-width:1060px; margin:0 auto; padding:0 20px; }
+      .wrap{
+        max-width:1152px; margin:0 auto;
+        padding-inline:clamp(16px, 4vw, 36px);
+        display:grid; grid-template-columns:minmax(0, 1fr);
+      }
+      .wrap > *{ min-width:0; }
       a{ color:var(--blue); }
+      :is(button, summary, a):focus-visible{ outline:3px solid var(--blue); outline-offset:4px; }
+      @media (hover:hover) and (pointer:fine){
+        .btn-copy:hover, .btn-run:hover{ filter:brightness(.93); }
+        .sim-controls button:hover, .btn-notnow:hover{ background:var(--paper-2); }
+        summary:hover{ color:var(--blue); }
+      }
+
+      /* ---------- Top bar / wordmark ---------- */
+      .hero{ display:contents; }
+      .topbar{
+        display:flex; align-items:center; justify-content:space-between; gap:14px;
+        padding:24px 0 17px; margin-bottom:26px;
+        border-bottom:1px solid var(--line-dark);
+      }
+      .wordmark{
+        display:flex; align-items:center; gap:10px;
+        font-weight:800; font-size:1.5rem; line-height:1.15; letter-spacing:-.045em; color:var(--ink);
+      }
+      .wordmark svg{ display:block; flex:none; }
+      .topbar .kicker{ color:var(--ink-soft); font-size:.75rem; letter-spacing:.055em; text-align:right; }
+      @media (max-width:540px){ .wordmark{ font-size:1.375rem; } }
 
       /* ---------- Hero ---------- */
-      .hero{ padding:56px 0 8px; }
-      .hero .kicker{ color:var(--ink-soft); display:flex; align-items:center; gap:12px; }
-      .hero .kicker::after{ content:""; flex:1; border-top:1px solid var(--line-dark); }
       h1{
-        font-size:clamp(2.3rem, 6.2vw, 4.1rem);
-        line-height:1.04;
+        font-size:clamp(2.125rem, 9.6vw, 3.5rem);
+        line-height:1.025;
         font-weight:800;
-        letter-spacing:-0.015em;
-        margin:20px 0 18px;
-        max-width:16ch;
+        letter-spacing:-.037em;
+        margin:0;
+        max-width:18ch;
+        text-wrap:balance;
       }
       h1 .strike{ color:var(--red); }
-      .hero p.lede{ font-size:clamp(1.05rem, 2.4vw, 1.3rem); color:var(--ink-soft); max-width:56ch; margin:0 0 14px; }
-      .hero p.lede strong{ color:var(--ink); font-weight:600; }
-      .hero .plain-facts{ display:flex; flex-wrap:wrap; gap:8px 22px; margin:18px 0 6px; }
-      .hero .plain-facts span{ font-family:"IBM Plex Mono", monospace; font-size:.78rem; color:var(--ink-soft); }
-      .hero .plain-facts span::before{ content:"— "; color:var(--red); }
+      p.lede{ font-size:clamp(1rem, 2.2vw, 1.1875rem); line-height:1.5; color:var(--ink-soft); max-width:58ch; margin:14px 0 0; }
+      p.lede strong{ color:var(--ink); font-weight:600; }
+      .plain-facts{ display:flex; flex-wrap:wrap; gap:8px 22px; margin:22px 0 0; }
+      .plain-facts span{ font-family:"IBM Plex Mono", monospace; font-size:.78rem; color:var(--ink-soft); }
+      .plain-facts span::before{ content:"— "; color:var(--ink); }
+      @media (min-width:960px){
+        .wrap{ grid-template-columns:minmax(0, 1.08fr) minmax(0, 1fr); column-gap:clamp(40px, 5vw, 64px); }
+        .topbar{ grid-column:1 / -1; grid-row:1; padding:28px 0 20px; margin-bottom:44px; }
+        h1{ grid-column:1; grid-row:2; align-self:end; font-size:clamp(3.25rem, 5.05vw, 3.875rem); }
+        p.lede{ grid-column:1; grid-row:3; align-self:start; margin-top:22px; max-width:47ch; }
+        .prompt-section{ grid-column:2; grid-row:2 / 4; align-self:center; margin-top:0; padding:24px; }
+        .plain-facts{ grid-column:1 / -1; grid-row:4; justify-content:space-between; padding-block:16px; border-block:1px solid var(--line); margin-top:40px; }
+        .sim-section, .steps, .jobs, .faq, footer{ grid-column:1 / -1; }
+      }
 
       /* ---------- Prompt card (main CTA) ---------- */
-      .prompt-section{ padding:34px 0 10px; }
-      .section-label{ display:flex; align-items:center; gap:12px; color:var(--ink-soft); margin-bottom:14px; }
-      .section-label::after{ content:""; flex:1; border-top:1px solid var(--line-dark); }
-      .prompt-card{
-        background:var(--card);
-        border:1.5px solid var(--ink);
-        box-shadow:6px 6px 0 var(--paper-2), 6px 6px 0 1.5px var(--line-dark);
-        padding:26px 26px 22px;
+      .prompt-section{
+        margin:24px 0 0; padding:20px;
+        border:1px solid var(--ink); background:var(--card);
+        box-shadow:4px 4px 0 var(--line);
       }
-      .prompt-card h2{ font-size:clamp(1.4rem, 3.4vw, 1.9rem); font-weight:700; margin:0 0 6px; letter-spacing:-0.01em; }
-      .prompt-card p.sub{ color:var(--ink-soft); margin:0 0 18px; max-width:58ch; }
+      @media (max-width:540px){ .prompt-section{ padding:16px; box-shadow:3px 3px 0 var(--line); } }
+      .section-label{ display:flex; align-items:center; gap:12px; color:var(--ink-soft); margin-bottom:14px; }
+      .prompt-section .section-label::after{ content:""; flex:1; border-top:1px solid var(--line-dark); }
+      .prompt-card{ padding:0; background:transparent; border:0; box-shadow:none; }
+      .prompt-card h2{ font-size:clamp(1.5rem, 2.6vw, 1.875rem); line-height:1.16; font-weight:700; margin:0 0 6px; letter-spacing:-.025em; }
+      .prompt-card p.sub{ color:var(--ink-soft); margin:0 0 18px; max-width:58ch; font-size:.9375rem; line-height:1.45; }
       .sentence-box{
-        border:1px solid var(--line-dark);
-        background:var(--paper);
-        padding:18px 18px 16px;
-        font-size:clamp(1.02rem, 2.4vw, 1.22rem);
+        border:0;
+        background:var(--paper-2);
+        padding:14px 16px 16px;
+        font-size:1.0625rem;
         line-height:1.5;
         font-weight:500;
       }
+      @media (max-width:540px){ .sentence-box{ font-size:1rem; padding:12px; } }
       .sentence-box .mono{ display:block; color:var(--ink-faint); margin-bottom:8px; font-weight:500; }
-      .prompt-actions{ display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:18px; }
+      #installSentence{ user-select:all; }
+      .prompt-actions{ display:grid; grid-template-columns:minmax(0, 1fr); gap:8px; margin-top:14px; }
       .btn-copy{
         appearance:none; border:0; cursor:pointer;
         background:var(--red); color:#FFF7F2;
-        font-family:"Archivo", sans-serif; font-weight:700; font-size:1rem;
-        padding:13px 26px; min-height:48px;
-        border-radius:2px;
+        font-family:"Archivo", sans-serif; font-weight:700; font-size:1rem; line-height:1.3;
+        padding:12px; min-height:50px; width:100%;
+        border-radius:4px;
+        display:flex; align-items:center; justify-content:center;
       }
       .btn-copy:active{ transform:translateY(1px); }
-      .copy-note{ font-family:"IBM Plex Mono", monospace; font-size:.8rem; color:var(--ink-soft); }
+      .copy-note{ font-size:.875rem; font-weight:500; line-height:1.4; color:var(--ink-soft); text-align:center; text-wrap:balance; }
       .copy-note.ok{ color:var(--green); font-weight:600; }
 
       /* ---------- Simulation ---------- */
-      .sim-section{ padding:40px 0 6px; }
-      .sim-frame{ border:1.5px solid var(--ink); background:var(--card); }
+      .sim-section{ padding:var(--section-space) 0 6px; }
+      .sim-heading{ font-weight:700; font-size:clamp(1.375rem, 2.5vw, 1.875rem); line-height:1.2; letter-spacing:-.025em; margin:0 0 16px; }
+      .sim-frame{ border:1px solid var(--line-dark); background:var(--card); }
       .sim-topbar{
         display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
-        border-bottom:1.5px solid var(--ink);
-        padding:10px 14px;
+        border-bottom:0;
+        padding:12px 18px;
         background:var(--paper-2);
       }
-      .sim-tag{ display:flex; align-items:center; gap:9px; font-family:"IBM Plex Mono", monospace; font-size:.74rem; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-soft); }
-      .sim-tag .sq{ width:9px; height:9px; background:var(--red); display:inline-block; flex:none; }
+      .sim-tag{ display:flex; align-items:center; gap:9px; font-size:.9375rem; color:var(--ink-soft); }
+      .sim-tag .sq{ width:9px; height:9px; background:var(--blue); display:inline-block; flex:none; }
       .sim-tag strong{ color:var(--ink); }
       .sim-controls{ display:flex; gap:8px; }
       .sim-controls button{
         appearance:none; cursor:pointer;
-        font-family:"IBM Plex Mono", monospace; font-size:.78rem; letter-spacing:.05em; text-transform:uppercase;
+        font-family:"Archivo", sans-serif; font-weight:600; font-size:.9375rem; line-height:1.25;
         background:var(--card); color:var(--ink);
-        border:1.5px solid var(--ink); border-radius:2px;
-        padding:8px 16px; min-height:40px; min-width:96px;
+        border:1.5px solid var(--ink); border-radius:4px;
+        padding:10px 16px; min-height:44px; min-width:96px;
       }
       .sim-controls button:active{ background:var(--ink); color:var(--paper); }
-      .sim-progress{ height:3px; background:var(--line); }
-      .sim-progress > div{ height:100%; width:0%; background:var(--ink); }
-      .sim-grid{ display:grid; grid-template-columns:1fr; }
-      @media (min-width:860px){
-        .sim-grid{ grid-template-columns:5fr 6fr; }
-        .chat{ border-right:1px solid var(--line-dark); }
+      .sim-state{
+        font-size:.875rem;
+        color:var(--ink-soft); background:var(--card);
+        border-bottom:1px solid var(--line); padding:10px 18px;
       }
+      .sim-grid{ display:flex; flex-direction:column; gap:14px; padding:16px; }
+      @media (max-width:480px){ .sim-grid{ padding:12px; } }
+      @media (min-width:960px){
+        .sim-grid{
+          display:grid; padding:20px;
+          grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr);
+          grid-template-rows:min-content min-content min-content 1fr auto;
+          column-gap:40px; row-gap:0;
+        }
+        .chat-head{ grid-area:1 / 1; }
+        #msgUser{ grid-area:2 / 1; justify-self:end; margin-top:16px; }
+        #planCard{ grid-area:3 / 1; margin-top:16px; }
+        #agentTypingRow{ grid-area:4 / 1; }
+        #msgFinal{ grid-area:5 / 1; margin-top:20px; }
+        #repeatCopy{ grid-area:5 / 2; margin-top:20px; padding:24px; }
+        .bts{ grid-area:1 / 2 / 5 / 3; align-self:stretch; border-left:1px solid var(--line); }
+      }
+      @media (max-width:959px){
+        .bts{ order:1; margin-inline:-16px; padding:16px; border-top:1px solid var(--line); }
+        #msgFinal{ order:2; }
+        #repeatCopy{ order:3; }
+        .sim-controls{ width:100%; }
+        .sim-controls button{ flex:1; }
+        .msg.user{ max-width:95%; }
+        .plan-card.approved .plan-body, .plan-card.approved .plan-actions{ display:none; }
+      }
+      @media (max-width:480px){ .bts{ margin-inline:-12px; } }
 
       /* Chat side */
-      .chat{ padding:18px 18px 20px; display:flex; flex-direction:column; gap:14px; min-height:340px; }
-      .chat-head{ font-family:"IBM Plex Mono", monospace; font-size:.72rem; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-faint); border-bottom:1px solid var(--line); padding-bottom:8px; }
+      .chat-head{ font-size:.9375rem; color:var(--ink-soft); border-bottom:1px solid var(--line); padding-bottom:8px; }
       .msg{ max-width:100%; }
-      .msg .who{ font-family:"IBM Plex Mono", monospace; font-size:.68rem; letter-spacing:.09em; text-transform:uppercase; margin-bottom:4px; }
+      .msg .who{ font-family:"IBM Plex Mono", monospace; font-size:.75rem; letter-spacing:.09em; text-transform:uppercase; margin-bottom:4px; }
       .msg.user{ align-self:flex-end; text-align:left; max-width:88%; }
       .msg.user .who{ color:var(--ink-faint); text-align:right; }
       .msg.user .bubble{
         background:var(--ink); color:var(--paper);
-        padding:11px 14px; border-radius:10px 10px 2px 10px;
-        font-size:.98rem; line-height:1.45;
+        padding:12px 16px; border-radius:2px;
+        font-size:1rem; line-height:1.5;
+        display:grid;
       }
+      .msg.user .bubble .typed-wrap{ grid-area:1 / 1; }
+      .msg.user .bubble .bubble-ghost{ grid-area:1 / 1; visibility:hidden; }
       .caret{ display:inline-block; width:8px; height:1em; background:var(--paper); vertical-align:-2px; margin-left:2px; animation:blink 0.8s steps(1) infinite; }
       @keyframes blink{ 50%{ opacity:0; } }
       .msg.agent .who{ color:var(--blue); }
       .msg.agent .bubble{
         background:var(--paper); border:1px solid var(--line-dark);
-        padding:11px 14px; border-radius:10px 10px 10px 2px;
-        font-size:.98rem; line-height:1.5;
+        padding:12px 16px; border-radius:2px;
+        font-size:1rem; line-height:1.5;
       }
+      #msgFinal .bubble{
+        padding:16px; background:var(--card);
+        border:1px solid var(--line); border-left:3px solid var(--blue);
+      }
+      #msgFinal .bubble strong:first-child{
+        display:block; font-size:1.1875rem; font-weight:700;
+        letter-spacing:-.015em; line-height:1.32; margin-bottom:14px;
+      }
+      #msgFinal .bubble strong:first-child + br,
+      #msgFinal .bubble strong:first-child + br + br{ display:none; }
       .typing-dots{ display:none; align-items:center; gap:5px; padding:12px 14px; }
       .typing-dots.on{ display:inline-flex; }
       .typing-dots i{ width:7px; height:7px; border-radius:50%; background:var(--ink-faint); animation:tdot 1.1s ease-in-out infinite; }
@@ -158,117 +233,107 @@
       @keyframes tdot{ 0%,60%,100%{ transform:translateY(0); opacity:.45; } 30%{ transform:translateY(-4px); opacity:1; } }
 
       /* Plan card inside chat */
-      .plan-card{ border:1.5px solid var(--ink); background:var(--card); }
+      .plan-card{ border:1px solid var(--line-dark); background:var(--card); }
       .plan-card .plan-head{
         border-bottom:1px solid var(--line); padding:9px 13px;
+        background:var(--paper-2);
         display:flex; justify-content:space-between; align-items:center; gap:10px;
-        font-family:"IBM Plex Mono", monospace; font-size:.7rem; letter-spacing:.09em; text-transform:uppercase;
+        font-family:"IBM Plex Mono", monospace; font-size:.75rem; letter-spacing:.09em; text-transform:uppercase;
       }
-      .plan-card .plan-head .tag-run{ color:var(--green); font-weight:600; display:none; }
-      .plan-card.approved .plan-head .tag-run{ display:inline; }
-      .plan-card.approved .plan-head .tag-wait{ display:none; }
-      .plan-body{ padding:12px 13px 13px; font-size:.94rem; line-height:1.5; }
+      .plan-body{ padding:12px 13px 13px; font-size:1rem; line-height:1.48; }
       .plan-body p{ margin:0 0 9px; }
       .plan-body ul{ margin:0 0 9px; padding:0; list-style:none; }
-      .plan-body li{ padding:5px 0; border-top:1px dashed var(--line); }
+      .plan-body li{ padding:10px 0; border-top:1px dashed var(--line); }
       .plan-body li:first-child{ border-top:0; }
       .duty{ color:var(--blue); font-weight:700; }
-      .where{ font-family:"IBM Plex Mono", monospace; font-size:.74rem; color:var(--ink-soft); }
-      .plan-limit{ font-family:"IBM Plex Mono", monospace; font-size:.78rem; background:var(--paper-2); border:1px solid var(--line); padding:7px 10px; }
+      .where{ font-family:"IBM Plex Mono", monospace; font-size:.75rem; color:var(--ink-soft); }
+      .plan-limit{ font-family:"IBM Plex Mono", monospace; font-size:.78rem; background:var(--paper-2); border:0; padding:8px 10px; }
       .plan-actions{ display:flex; gap:9px; padding:0 13px 13px; }
       .btn-run{
         appearance:none; border:0; cursor:pointer;
-        background:var(--red); color:#FFF7F2;
-        font-family:"Archivo", sans-serif; font-weight:700; font-size:.95rem;
-        padding:11px 20px; min-height:44px; border-radius:2px;
+        background:var(--blue); color:#FFF7F2;
+        font-family:"Archivo", sans-serif; font-weight:600; font-size:.9375rem; line-height:1.25;
+        padding:10px 16px; min-height:44px; border-radius:4px;
       }
-      .btn-run.pulse{ animation:pulse 0.9s ease-in-out infinite; }
-      @keyframes pulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(188,42,27,.45);} 50%{ box-shadow:0 0 0 7px rgba(188,42,27,0);} }
-      .btn-run.done{ background:var(--green); animation:none; box-shadow:none; }
+      .btn-run.pulse{ animation:none; }
       .btn-notnow{
         appearance:none; cursor:pointer; background:transparent; color:var(--ink-soft);
-        border:1.5px solid var(--line-dark); font-family:"Archivo", sans-serif; font-weight:600; font-size:.95rem;
-        padding:11px 16px; min-height:44px; border-radius:2px;
+        border:1.5px solid var(--line-dark); font-family:"Archivo", sans-serif; font-weight:600; font-size:.9375rem; line-height:1.25;
+        padding:10px 16px; min-height:44px; border-radius:4px;
       }
-      .plan-card.approved .btn-notnow{ opacity:.35; }
-      .plan-card.stopped .btn-run{ opacity:.35; }
+      .plan-card.approved .btn-notnow{ opacity:.55; cursor:not-allowed; }
+      .plan-card.stopped .btn-run{ opacity:.55; cursor:not-allowed; }
       .plan-card.stopped .btn-notnow{ border-color:var(--red); color:var(--red); }
       .plan-head #planState{ color:var(--ink-soft); font-weight:600; text-align:right; }
-      .plan-card.approved .plan-head #planState{ color:var(--green); }
       .plan-card.stopped .plan-head #planState{ color:var(--red); }
-      .sim-state{
-        font-family:"IBM Plex Mono", monospace; font-size:.78rem; letter-spacing:.05em;
-        color:var(--ink-soft); background:var(--card);
-        border-bottom:1px solid var(--line); padding:8px 14px;
-      }
-      .repeat-copy{ border:1.5px dashed var(--line-dark); background:var(--paper); padding:14px 14px 4px; }
-      .repeat-copy-title{ font-weight:700; margin:0 0 4px; }
-      .repeat-copy-sub{ color:var(--ink-soft); font-size:.94rem; margin:0; }
+      .repeat-copy{ border:0; background:var(--paper-2); padding:16px; }
+      .repeat-copy-title{ font-weight:700; font-size:1.125rem; margin:0 0 4px; }
+      .repeat-copy-sub{ color:var(--ink-soft); font-size:.9375rem; margin:0; }
       .repeat-copy .prompt-actions{ margin-top:12px; }
 
       /* Behind the scenes */
-      .bts{ position:relative; padding:18px; background:var(--paper); overflow:hidden; }
+      .bts{ padding:18px; background:var(--paper); }
       .bts-head{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:8px; border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:14px; }
-      .bts-head .bts-title{ font-family:"IBM Plex Mono", monospace; font-size:.72rem; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-soft); }
-      .round-counter{ font-family:"IBM Plex Mono", monospace; font-size:.95rem; font-weight:600; letter-spacing:.06em; }
+      .bts-head .bts-title{ font-weight:600; font-size:.9375rem; color:var(--ink-soft); }
+      .round-counter{ font-family:"IBM Plex Mono", monospace; font-size:.875rem; font-weight:600; letter-spacing:.06em; }
       .round-counter .of{ color:var(--ink-faint); font-weight:400; }
       .cap-badge{
         display:none; margin-top:8px;
-        font-family:"IBM Plex Mono", monospace; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase;
+        font-family:"IBM Plex Mono", monospace; font-size:.75rem; letter-spacing:.06em; text-transform:uppercase;
         border:1.5px solid var(--ink); padding:5px 9px; background:var(--card);
       }
       .cap-badge.on{ display:inline-block; }
       .lane{
-        border:1px solid var(--line); background:var(--card);
-        padding:12px 14px; margin-bottom:10px;
-        opacity:.45; transition:opacity .3s, border-color .3s, box-shadow .3s;
+        border:0; border-left:3px solid var(--line); background:transparent;
+        padding:12px 14px; margin-bottom:12px;
+        opacity:1; transition:border-color 180ms ease, background-color 180ms ease;
       }
-      .lane.active{ opacity:1; border-color:var(--ink); box-shadow:4px 4px 0 var(--paper-2); }
-      .lane.done{ opacity:1; }
+      .lane.active{ border-left-color:var(--blue); }
       .lane-top{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
-      .lane-duty{ color:var(--blue); font-weight:700; font-size:1rem; display:flex; align-items:center; gap:8px; }
+      .lane-duty{ color:var(--ink-soft); font-weight:700; font-size:1rem; display:flex; align-items:center; gap:8px; }
+      .lane.active .lane-duty, .lane.done .lane-duty{ color:var(--blue); }
       .lane-dot{ width:8px; height:8px; border-radius:50%; background:var(--line-dark); flex:none; }
-      .lane.active .lane-dot{ background:var(--blue); animation:tdot 1s ease-in-out infinite; }
+      .lane.active .lane-dot{ background:var(--blue); animation:none; box-shadow:0 0 0 3px var(--blue-soft); }
       .lane.done .lane-dot{ background:var(--green); animation:none; }
-      .lane-helper{ font-family:"IBM Plex Mono", monospace; font-size:.72rem; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.07em; }
-      .lane-status{ color:var(--ink-soft); font-size:.93rem; margin-top:5px; min-height:1.4em; }
+      .lane-helper{ font-size:.8125rem; color:var(--ink-faint); letter-spacing:.01em; }
+      .lane-status{ color:var(--ink-soft); font-size:.9375rem; line-height:1.45; margin-top:5px; }
+      .lane-status:empty{ display:none; }
       .lane-chip{
         display:none; margin-top:8px;
-        font-size:.9rem; font-weight:600;
-        background:var(--blue-soft); border:1px solid var(--blue);
+        font-size:.9375rem; font-weight:600;
+        background:var(--blue-soft); border:0;
         color:var(--ink); padding:7px 10px;
       }
       .lane-chip.on{ display:block; }
-      .lane-objection{ display:none; margin-top:8px; font-size:.9rem; color:var(--red); font-weight:600; }
+      .lane-objection{ display:none; margin-top:8px; font-size:.9375rem; color:var(--red); font-weight:600; }
       .lane-objection.on{ display:block; }
-      .lane-state{ font-family:"IBM Plex Mono", monospace; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); }
+      .lane-state{ font-family:"IBM Plex Mono", monospace; font-size:.75rem; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); }
       .lane.done .lane-state{ color:var(--green); font-weight:600; }
       .stamp{
-        position:absolute; top:46%; left:50%;
-        transform:translate(-50%,-50%) rotate(-7deg) scale(1.5);
-        border:3px solid var(--red); color:var(--red);
-        font-weight:800; font-size:clamp(1rem, 3.4vw, 1.45rem); letter-spacing:.04em;
-        padding:8px 18px; background:rgba(251,249,243,.92);
-        text-transform:uppercase; text-align:center;
-        opacity:0; pointer-events:none; max-width:88%; text-align:center;
+        display:none;
+        border:0; border-left:3px solid var(--red);
+        background:var(--red-soft); color:var(--red);
+        font-weight:800; font-size:1rem;
+        text-transform:none; text-align:left;
+        margin:16px 0 0; padding:10px 12px;
       }
-      .stamp.on{ opacity:1; transform:translate(-50%,-50%) rotate(-7deg) scale(1); transition:transform .18s ease-out, opacity .12s; }
-      .stamp small{ display:block; font-family:"IBM Plex Mono", monospace; font-weight:500; font-size:.62rem; letter-spacing:.12em; }
+      .stamp.on{ display:flex; align-items:baseline; flex-wrap:wrap; gap:3px 12px; }
+      .stamp small{ font-family:"IBM Plex Mono", monospace; font-weight:500; font-size:.75rem; letter-spacing:.12em; text-transform:uppercase; }
       .log-line{
-        display:none; margin-top:4px;
-        font-family:"IBM Plex Mono", monospace; font-size:.76rem; line-height:1.6;
-        color:var(--ink-soft); border-top:1px dashed var(--line-dark); padding-top:10px;
+        display:none; margin:0;
+        font-size:.875rem; font-weight:500; line-height:1.45;
+        color:var(--ink-soft); border:0; padding:10px 0 0;
       }
       .log-line.on{ display:block; }
       .log-line b{ color:var(--red); font-weight:600; }
-      .bts-idle-note{ font-family:"IBM Plex Mono", monospace; font-size:.76rem; color:var(--ink-faint); }
+      .bts-idle-note{ font-size:.875rem; color:var(--ink-faint); }
       .bts.live .bts-idle-note{ display:none; }
       .hidden{ display:none !important; }
 
       /* ---------- Explainer ---------- */
-      .steps{ padding:38px 0 8px; }
-      .steps h2, .jobs h2, .faq h2{ font-size:clamp(1.5rem, 3.6vw, 2.1rem); font-weight:700; letter-spacing:-0.01em; margin:0 0 6px; }
-      .steps .sub, .jobs .sub{ color:var(--ink-soft); margin:0 0 22px; max-width:60ch; }
+      .steps{ padding:var(--section-space) 0 8px; }
+      .steps h2, .jobs h2, .faq h2{ font-size:clamp(1.5rem, 3.6vw, 2.1rem); font-weight:700; letter-spacing:-.025em; line-height:1.15; margin:0 0 10px; }
+      .steps .sub, .jobs .sub{ color:var(--ink-soft); margin:0 0 20px; max-width:60ch; }
       .step-grid{ display:grid; grid-template-columns:1fr; gap:0; border-top:1.5px solid var(--ink); }
       @media (min-width:760px){ .step-grid{ grid-template-columns:repeat(3, 1fr); } }
       .step{ padding:18px 18px 20px 0; border-bottom:1px solid var(--line); }
@@ -277,23 +342,24 @@
         .step:first-child{ padding-left:0; }
         .step:last-child{ border-right:0; }
       }
-      .step .num{ font-family:"IBM Plex Mono", monospace; font-size:.78rem; color:var(--red); font-weight:600; letter-spacing:.08em; }
+      .step .num{ font-weight:800; font-size:2.6rem; line-height:1; color:var(--ink-faint); letter-spacing:-.03em; }
       .step h3{ font-size:1.12rem; font-weight:700; margin:6px 0 6px; }
       .step p{ color:var(--ink-soft); margin:0; font-size:.98rem; }
 
       /* ---------- Jobs ---------- */
-      .jobs{ padding:40px 0 8px; }
+      .jobs{ padding:var(--section-space) 0 8px; }
       .job-list{ border-top:1.5px solid var(--ink); }
-      .job{ display:grid; grid-template-columns:1fr; gap:4px 18px; padding:16px 0; border-bottom:1px solid var(--line); align-items:baseline; }
+      .job{ display:grid; grid-template-columns:1fr; gap:4px 18px; padding:18px 0; border-bottom:1px solid var(--line); align-items:baseline; }
       @media (min-width:760px){ .job{ grid-template-columns:250px 1fr auto; } }
       .job .job-name{ font-weight:700; font-size:1.08rem; }
-      .job .job-name .demo-tag{ display:inline-block; vertical-align:2px; margin-left:8px; font-family:"IBM Plex Mono", monospace; font-size:.62rem; letter-spacing:.08em; text-transform:uppercase; color:var(--red); border:1px solid var(--red); padding:2px 6px; }
+      .job .job-name .demo-tag{ display:block; width:fit-content; margin:6px 0 0; font-family:"IBM Plex Mono", monospace; font-size:.75rem; letter-spacing:.08em; text-transform:uppercase; color:var(--blue); border:0; padding:0; }
       .job p{ margin:0; color:var(--ink-soft); font-size:.97rem; }
-      .job .cap{ font-family:"IBM Plex Mono", monospace; font-size:.74rem; letter-spacing:.06em; text-transform:uppercase; border:1.5px solid var(--ink); padding:6px 10px; white-space:nowrap; justify-self:start; background:var(--card); }
+      .job .cap{ font-family:"IBM Plex Mono", monospace; font-size:.75rem; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); border:0; background:transparent; padding:0; white-space:nowrap; justify-self:start; }
       @media (min-width:760px){ .job .cap{ justify-self:end; } }
+      .job-demo{ background:var(--paper-2); padding-inline:12px; margin-inline:-12px; }
 
       /* ---------- FAQ ---------- */
-      .faq{ padding:40px 0 10px; }
+      .faq{ padding:var(--section-space) 0 10px; }
       .faq-list{ border-top:1.5px solid var(--ink); margin-top:16px; }
       details{ border-bottom:1px solid var(--line); }
       summary{
@@ -304,7 +370,7 @@
       summary::-webkit-details-marker{ display:none; }
       summary::after{
         content:"+"; position:absolute; right:4px; top:50%; transform:translateY(-50%);
-        font-family:"IBM Plex Mono", monospace; font-weight:400; font-size:1.3rem; color:var(--red);
+        font-family:"IBM Plex Mono", monospace; font-weight:400; font-size:1.3rem; color:var(--ink-soft);
       }
       details[open ] summary::after{ content:"–"; }
       details .answer{ padding:0 0 18px; color:var(--ink-soft); max-width:62ch; }
@@ -316,11 +382,12 @@
       footer .foot-row{ display:flex; flex-wrap:wrap; gap:8px 26px; align-items:baseline; justify-content:space-between; }
       footer p{ margin:0; color:var(--ink-soft); font-size:.92rem; }
       footer a{ font-family:"IBM Plex Mono", monospace; font-size:.78rem; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft); text-underline-offset:3px; padding:10px 0; display:inline-block; }
-      footer a:hover{ color:var(--red); }
+      footer a:hover{ color:var(--blue); }
 
       @media (prefers-reduced-motion: reduce){
         .caret, .typing-dots i, .lane.active .lane-dot, .btn-run.pulse{ animation:none !important; }
         html{ scroll-behavior:auto; }
+        .sim-frame *, .sim-frame *::before, .sim-frame *::after{ animation:none !important; transition:none !important; }
       }
     </style>
   </head>
@@ -329,15 +396,15 @@
 
       <!-- HERO -->
       <header class="hero">
-        <div class="kicker mono">For people who would rather just ask</div>
+        <div class="topbar">
+          <div class="wordmark">
+            <svg width="31" height="26" viewBox="0 0 31 26" aria-hidden="true" focusable="false"><path d="M1 3h5c8 0 6 10 15 10M1 23h5c8 0 6-10 15-10M1 13h28" stroke="#BC2A1B" stroke-width="3.2" fill="none" /><rect x="23" y="9" width="8" height="8" fill="#BC2A1B" /></svg>
+            <span>Ricommit</span>
+          </div>
+          <div class="kicker mono">For people who would rather just ask</div>
+        </div>
         <h1>Stop being the <span class="strike">messenger</span> between your AIs.</h1>
         <p class="lede">You probably have more than one AI helper by now. Ricommit lets <strong>your own agent</strong> put them to work as a team — one looks things up, one gives a second opinion, one pulls it all together — while you just ask your question and read <strong>one clear answer</strong>.</p>
-        <div class="plain-facts">
-          <span>No coding</span>
-          <span>No new accounts</span>
-          <span>You approve each team job before helpers start</span>
-          <span>Every job has a hard stopping point</span>
-        </div>
       </header>
 
       <!-- PROMPT CARD / MAIN CTA -->
@@ -357,9 +424,16 @@
         </div>
       </section>
 
+      <div class="plain-facts">
+        <span>No coding</span>
+        <span>No new accounts</span>
+        <span>You approve each team job before helpers start</span>
+        <span>Every job has a hard stopping point</span>
+      </div>
+
       <!-- SIMULATION -->
       <section class="sim-section" id="demo">
-        <div class="section-label mono">Watch it work — two bathroom quotes, checked three ways</div>
+        <h2 class="sim-heading">Watch it work — two bathroom quotes, checked three ways</h2>
         <div class="sim-frame">
           <div class="sim-topbar">
             <div class="sim-tag"><span class="sq"></span><span><strong>Simulated demo</strong> — a made-up run, played out so you can see how it works</span></div>
@@ -368,17 +442,13 @@
               <button id="btnReplay" type="button">Replay</button>
             </div>
           </div>
-          <div class="sim-progress"><div id="simBar"></div></div>
           <div class="sim-state" id="simState" aria-live="polite">Demo playing — the plan comes first, then it waits for you.</div>
-          <div class="sim-grid">
-
-            <!-- Chat -->
-            <div class="chat" aria-label="Simulated chat with your agent">
-              <div class="chat-head">Your chat with your agent</div>
+          <div class="sim-grid" aria-label="Simulated chat with your agent">
+            <div class="chat-head">Your chat with your agent</div>
 
               <div class="msg user hidden" id="msgUser">
                 <div class="who">You</div>
-                <div class="bubble"><span id="msgUserText"></span><span class="caret" id="userCaret"></span></div>
+                <div class="bubble"><span class="typed-wrap"><span id="msgUserText"></span><span class="caret" id="userCaret"></span></span><span class="bubble-ghost" aria-hidden="true">I got two bathroom quotes — $18,500 that includes tile and permits, and $17,000 that doesn't. Which one is actually better?</span></div>
               </div>
 
               <div class="msg agent hidden" id="agentTypingRow">
@@ -405,30 +475,6 @@
                   <button class="btn-notnow" id="btnNotNow" type="button">Not now</button>
                 </div>
               </div>
-
-              <div class="msg agent hidden" id="msgFinal">
-                <div class="who">Your agent</div>
-                <div class="bubble">
-                  <strong>Short answer: the $18,500 bid is the better deal — by $400 — once you compare the same work.</strong><br /><br />
-                  The two bids don't cover the same job:<br />
-                  — The <strong>$18,500</strong> bid includes tile and permits.<br />
-                  — The <strong>$17,000</strong> bid includes neither.<br /><br />
-                  Now add the extras to the cheaper bid, at the prices the researcher found:<br />
-                  $17,000 + $1,300 for tile + $600 for permits = <strong>$18,900</strong>.<br />
-                  That's $400 more than the $18,500 bid — for the same finished bathroom.<br /><br />
-                  One heads-up: my helpers <strong>disagreed at first</strong> — one picked the $17,000 bid on sticker price alone, the other flagged the missing extras. That split is saved in your record, not hidden.
-                </div>
-              </div>
-
-              <div class="repeat-copy hidden" id="repeatCopy">
-                <p class="repeat-copy-title">Want to try it with your own agent?</p>
-                <p class="repeat-copy-sub">Same sentence as the top of the page — copy it and paste it into the AI agent you already talk to.</p>
-                <div class="prompt-actions">
-                  <button class="btn-copy" id="btnCopy2" type="button">Copy the sentence</button>
-                  <span class="copy-note" id="copyNote2">Then paste it to your agent — that's the whole setup.</span>
-                </div>
-              </div>
-            </div>
 
             <!-- Behind the scenes -->
             <div class="bts" id="btsPanel" aria-label="Behind the scenes: helpers at work">
@@ -478,6 +524,31 @@
               <div class="log-line" id="logLine"><b>Record:</b> the researcher priced the extras the cheaper bid leaves out at $1,900 in total ($1,300 tile + $600 permits); the second opinion confirmed the $17,000 bid excludes both. Both views saved. Your agent's answer has to reckon with both.</div>
             </div>
 
+              <div class="msg agent hidden" id="msgFinal">
+                <div class="who">Your agent</div>
+                <div class="bubble">
+                  <strong>Short answer: the $18,500 bid is the better deal — by $400 — once you compare the same work.</strong><br /><br />
+                  The two bids don't cover the same job:<br />
+                  — The <strong>$18,500</strong> bid includes tile and permits.<br />
+                  — The <strong>$17,000</strong> bid includes neither.<br /><br />
+                  Now add the extras to the cheaper bid, at the prices the researcher found:<br />
+                  $17,000 + $1,300 for tile + $600 for permits = <strong>$18,900</strong>.<br />
+                  That's $400 more than the $18,500 bid — for the same finished bathroom.<br /><br />
+                  One heads-up: my helpers <strong>disagreed at first</strong> — one picked the $17,000 bid on sticker price alone, the other flagged the missing extras. That split is saved in your record, not hidden.
+                </div>
+              </div>
+
+              <div class="repeat-copy hidden" id="repeatCopy">
+                <p class="repeat-copy-title">Want to try it with your own agent?</p>
+                <p class="repeat-copy-sub">Same sentence as the top of the page — copy it and paste it into the AI agent you already talk to.</p>
+                <div class="prompt-actions">
+                  <button class="btn-copy" id="btnCopy2" type="button">Copy the sentence</button>
+                  <span class="copy-note" id="copyNote2">Then paste it to your agent — that's the whole setup.</span>
+                </div>
+              </div>
+
+
+
           </div>
         </div>
       </section>
@@ -489,17 +560,17 @@
         <p class="sub">That's the whole product. Three things, and you only did the first one.</p>
         <div class="step-grid">
           <div class="step">
-            <div class="num">STEP 1</div>
+            <div class="num">1</div>
             <h3>You asked once</h3>
             <p>You said it in plain words to your own agent — the same way you'd ask anything else. No forms, no settings, no new app to learn.</p>
           </div>
           <div class="step">
-            <div class="num">STEP 2</div>
+            <div class="num">2</div>
             <h3>Your agent showed the plan first</h3>
             <p>Who would do what, where each helper runs, and exactly when it stops. Nothing started until you tapped yes — and that's the rule every single time.</p>
           </div>
           <div class="step">
-            <div class="num">STEP 3</div>
+            <div class="num">3</div>
             <h3>You got one answer</h3>
             <p>Your helpers looked it up, checked each other, and combined what they found. Where they disagreed, you were told — it's written down, not smoothed over.</p>
           </div>
@@ -522,7 +593,7 @@
             <p>One helper writes it — an email, a letter, a post. Another picks it apart. The first one fixes it. You get the stronger version.</p>
             <div class="cap">Max 3 rounds</div>
           </div>
-          <div class="job">
+          <div class="job job-demo">
             <div class="job-name">Research, Second Opinion, Synthesis<span class="demo-tag">The one in the demo</span></div>
             <p>One helper looks it up, another gives an independent take, and your agent combines them into one answer you can act on.</p>
             <div class="cap">Max 3 rounds</div>
@@ -633,7 +704,7 @@
            and the finished answer stays on screen until Replay. */
         var INTRO_END = 5.2, RUN_LEN = 16.7;
         var USER_TEXT = "I got two bathroom quotes — $18,500 that includes tile and permits, and $17,000 that doesn't. Which one is actually better?";
-        var TYPE_START = 0.6, TYPE_END = 3.5;
+        var TYPE_START = 0.2, TYPE_END = 3.5;
 
         var el = function (id) { return document.getElementById(id); };
         var msgUser = el("msgUser"), msgUserText = el("msgUserText"), userCaret = el("userCaret");
@@ -643,7 +714,6 @@
         var msgFinal = el("msgFinal"), repeatCopy = el("repeatCopy");
         var bts = el("btsPanel"), roundCounter = el("roundCounter"), capBadge = el("capBadge");
         var stamp = el("stamp"), logLine = el("logLine");
-        var simBar = el("simBar");
         var btnPause = el("btnPause"), btnReplay = el("btnReplay");
 
         var lanes = {
@@ -745,7 +815,7 @@
           planState.textContent = "Completed · 3 of 3 rounds.";
           setSimState("Completed · 3 of 3 rounds.");
           roundCounter.textContent = "Completed · 3 of 3 rounds.";
-          simBar.style.width = "100%";
+          if (!reduced) { msgFinal.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
         }
 
         function approveRun() {
@@ -793,17 +863,16 @@
           laneSet("researcher", null, "", "Waiting");
           laneSet("critic", null, "", "Waiting");
           laneSet("synth", null, "", "Waiting");
-          simBar.style.width = "0%";
         }
 
-        var clock = 0, stepIdx = 0, runClock = 0, runIdx = 0, playing = true, lastTs = null;
+        var clock = 0, stepIdx = 0, runClock = 0, runIdx = 0, playing = true, started = false, lastTs = null;
         var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
         function frame(ts) {
           if (lastTs === null) lastTs = ts;
           var dt = Math.min((ts - lastTs) / 1000, 0.1);
           lastTs = ts;
-          if (playing && simPhase === "intro") {
+          if (playing && started && simPhase === "intro") {
             clock += dt;
             while (stepIdx < introSteps.length && introSteps[stepIdx].t <= clock) { introSteps[stepIdx].fn(); stepIdx++; }
             if (clock >= TYPE_START && clock <= TYPE_END) {
@@ -812,13 +881,9 @@
             } else if (clock > TYPE_END) {
               msgUserText.textContent = USER_TEXT;
             }
-            simBar.style.width = Math.min(25, (clock / INTRO_END) * 25) + "%";
           } else if (playing && simPhase === "running") {
             runClock += dt;
             while (runIdx < runSteps.length && runSteps[runIdx].t <= runClock) { runSteps[runIdx].fn(); runIdx++; }
-            if (simPhase === "running") {
-              simBar.style.width = (25 + Math.min(75, (runClock / RUN_LEN) * 75)) + "%";
-            }
           }
           /* waiting / stopped / completed: hold still. The answer stays until Replay. */
           requestAnimationFrame(frame);
@@ -840,9 +905,17 @@
           while (stepIdx < introSteps.length) { introSteps[stepIdx].fn(); stepIdx++; }
           msgUserText.textContent = USER_TEXT;
           userCaret.style.display = "none";
-          simBar.style.width = "25%";
+          started = true;
           playing = false;
           btnPause.textContent = "Play";
+        } else if ("IntersectionObserver" in window) {
+          /* The intro starts when the demo scrolls into view, not on page load. */
+          var simIO = new IntersectionObserver(function (entries) {
+            if (entries[0].isIntersecting) { started = true; simIO.disconnect(); }
+          }, { threshold: 0.25 });
+          simIO.observe(document.querySelector(".sim-frame"));
+        } else {
+          started = true;
         }
         requestAnimationFrame(frame);
       })();
