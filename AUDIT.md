@@ -708,3 +708,21 @@ lane was not run in this cycle; the cycle was done as direct repo
 work, which the run instructions allow when a lane is not used.
 The Codex pool level was therefore not observed in the T3 picker in
 this cycle — do not read this entry as a quota check.
+
+## Dec 19, 2026 — staffing sheet recipe filter (found by the prototype run's setup)
+
+Building the prototype-comparison plan (Second Opinion recipe) failed
+with "Unknown step attack-a in assignments": `applySheet` merged EVERY
+standing-sheet entry into the plan, including the Red Team recipe's
+attack-a/attack-b steps, and canonicalization rightly rejected steps
+the recipe does not have. The sheet's own header documents per-recipe
+steps coexisting in one sheet, so the merge was the bug, not the data.
+
+Fix:
+- `src/staffing.js`: `applyStaffing` gained an optional `stepIds`
+  filter; only sheet entries for steps in the current recipe merge.
+- `bin/ricommit.mjs`: `applySheet` passes the recipe's step ids from
+  `getRecipe(options.recipeId)`.
+- Regression test in `tests/staffing.test.js`: a sheet holding another
+  recipe's steps no longer breaks a plan build.
+- Tests 64 → 65. Installed skill copy synced the same day.

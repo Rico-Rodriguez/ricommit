@@ -62,12 +62,16 @@ export function saveStaffing(file, sheet) {
 
 // Merge a sheet into run options. Explicit flags win: per step, and per
 // field within a step. Returns fresh objects; inputs are not mutated.
-export function applyStaffing({ assignments, surfaces }, sheet) {
+// When stepIds is given (the recipe being planned), only sheet entries
+// for those steps merge — the sheet holds steps from every recipe the
+// user has staffed, and a plan must never inherit another recipe's steps.
+export function applyStaffing({ assignments, surfaces }, sheet, stepIds = null) {
   if (!sheet) return { assignments, surfaces };
+  const inScope = (stepId) => !stepIds || stepIds.includes(stepId);
   const merge = (explicit, fromSheet) => {
     if (!fromSheet || !Object.keys(fromSheet).length) return explicit;
     const out = {};
-    for (const [stepId, value] of Object.entries(fromSheet)) out[stepId] = { ...value };
+    for (const [stepId, value] of Object.entries(fromSheet)) if (inScope(stepId)) out[stepId] = { ...value };
     for (const [stepId, value] of Object.entries(explicit || {})) {
       out[stepId] = { ...(out[stepId] || {}), ...value };
     }

@@ -268,7 +268,9 @@ function applySheet(options) {
   if (options.demo) return false;
   const sheet = loadStaffing(staffingFile());
   if (!sheet) return false;
-  const merged = applyStaffing(options, sheet);
+  const recipe = getRecipe(options.recipeId);
+  const stepIds = recipe ? recipe.steps.map((s) => s.id) : null;
+  const merged = applyStaffing(options, sheet, stepIds);
   options.assignments = merged.assignments;
   options.surfaces = merged.surfaces;
   return true;

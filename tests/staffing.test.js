@@ -64,3 +64,22 @@ test("applyStaffing fills gaps from the sheet; explicit flags win per step and p
   assert.equal(plain.assignments, null);
   assert.equal(plain.surfaces, null);
 });
+
+test("applyStaffing with stepIds merges only the recipe's own steps", () => {
+  const sheet = {
+    assignments: {
+      "attack-a": { provider: "codex", effort: "deep" },
+      primary: { provider: "codex", effort: "deep" },
+      synthesis: { provider: "gemini", effort: "deep" },
+    },
+    surfaces: {
+      "attack-a": { label: "Codex in T3", budgetSecs: 600 },
+      primary: { label: "ChatGPT web", budgetSecs: 900 },
+      synthesis: { label: "Gemini web", budgetSecs: 900 },
+    },
+  };
+  const merged = applyStaffing({ assignments: null, surfaces: null }, sheet, ["primary", "second", "synthesis"]);
+  assert.deepEqual(Object.keys(merged.assignments).sort(), ["primary", "synthesis"]);
+  assert.deepEqual(Object.keys(merged.surfaces).sort(), ["primary", "synthesis"]);
+  assert.equal(merged.assignments["attack-a"], undefined);
+});
