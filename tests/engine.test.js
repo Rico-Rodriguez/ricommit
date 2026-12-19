@@ -310,3 +310,19 @@ test("health check cannot hang forever when a helper's grandchild holds the pipe
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("every lane prompt carries the capture instruction with its named file", async () => {
+  const seen = [];
+  const backend = {
+    name: "capture-check",
+    label: "capture-check",
+    async healthCheck() { return { connected: true }; },
+    async runStep({ prompt, step }) { seen.push([step.id, prompt]); return { text: "ok", claims: [], tokensUsed: 1 }; },
+  };
+  await runRecipe({ recipeId: "second-opinion", brief: "capture check", backend });
+  assert.ok(seen.length >= 2);
+  for (const [stepId, prompt] of seen) {
+    assert.match(prompt, /CAPTURE \(required\)/);
+    assert.ok(prompt.includes(`ricommit-out/second-opinion-${stepId}.md`), `prompt for ${stepId} names its capture file`);
+  }
+});

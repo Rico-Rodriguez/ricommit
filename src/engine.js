@@ -14,6 +14,7 @@ import { getRecipe, fillPrompt } from "./recipes.js";
 import { modelFor, EFFORTS } from "./models.js";
 import { estimateRun } from "./quota.js";
 import { findDisagreements } from "./disagreement.js";
+import { captureFileFor, captureInstruction } from "./capture.js";
 import { assertBackend } from "./backends/BackendInterface.js";
 import { SimulatedBackend } from "./backends/SimulatedBackend.js";
 
@@ -141,6 +142,11 @@ export async function runRecipe({ recipeId, brief, backend = null, requestedRoun
         const keep = prompt.slice(0, 60000);
         prompt = keep + "\n[prompt truncated to fit the transport limit — the full context did not fit in one call]";
       }
+      // Capture-by-design: appended AFTER the truncation guard so it is
+      // never cut. Every lane, on every door, is told up front to write
+      // its answer to a named file; the host collects files instead of
+      // scraping screens (see src/capture.js).
+      prompt += captureInstruction(captureFileFor(recipeId, step.id));
       let rawResult;
       try {
         rawResult = await runner.runStep({ provider, model, effort, role: step.role, prompt, brief, step });

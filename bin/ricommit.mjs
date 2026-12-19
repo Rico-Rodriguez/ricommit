@@ -66,6 +66,7 @@ function parseRunArgs(args) {
     demo: false,
     approved: null,
     surfaces: null,
+    acceptMidRunInput: false,
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -82,6 +83,12 @@ function parseRunArgs(args) {
     if (name === "demo") {
       if (value !== null) throw new Error("--demo does not take a value.");
       options.demo = true;
+      continue;
+    }
+
+    if (name === "accept-mid-run-input") {
+      if (value !== null) throw new Error("--accept-mid-run-input does not take a value.");
+      options.acceptMidRunInput = true;
       continue;
     }
 
@@ -280,6 +287,22 @@ async function run(args) {
       ok: false,
       status: "approval_required",
       error: "This run has not been approved. Show the user this plan and run again with --approved <planId> only after they say yes.",
+      plan: p,
+    });
+    process.exitCode = 1;
+    return;
+  }
+
+  // Mid-run-input gate (hardened Dec 18, 2026): a plan whose lanes need
+  // the user again mid-run breaks the product's one promise — approve
+  // once, then hands off. Such a plan runs only when the user was told
+  // (the plan lines carry the warning) and explicitly accepted it,
+  // which the host records by passing --accept-mid-run-input.
+  if (p.hasMidRunInput && !options.acceptMidRunInput) {
+    print({
+      ok: false,
+      status: "mid_run_input_not_accepted",
+      error: "This plan includes a surface that needs the user again mid-run. Show the user the plan's warning line; only re-run with --accept-mid-run-input after they explicitly accept being pulled back in. Prefer re-staffing the duty to a surface that runs hands-off.",
       plan: p,
     });
     process.exitCode = 1;

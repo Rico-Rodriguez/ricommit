@@ -58,3 +58,33 @@ test("CLI gate: run without approval is refused and returns the plan; approved d
   assert.equal(done.status, "completed");
   assert.equal(done.plan.planId, planned.plan.planId);
 });
+
+test("every lane carries its capture file, named in the plan lines", () => {
+  const p = buildPlan({ recipeId: "red-team", brief: "x", live: true });
+  for (const lane of p.lanes) {
+    assert.equal(lane.capture, `ricommit-out/red-team-${lane.stepId}.md`);
+    assert.ok(p.lines.some((l) => l.includes(lane.capture)), `plan lines name ${lane.capture}`);
+  }
+  assert.equal(p.hasMidRunInput, false);
+});
+
+test("a mid-run-input surface is flagged, warned about, and bound into the plan id", () => {
+  const plain = buildPlan({ recipeId: "red-team", brief: "x", live: false, surfaces: { "attack-a": "app window driven by the agent" } });
+  const babysat = buildPlan({ recipeId: "red-team", brief: "x", live: false, surfaces: { "attack-a": { label: "app window driven by the agent", midRunInput: true } } });
+  assert.equal(babysat.lanes.find((l) => l.stepId === "attack-a").door, "app window driven by the agent");
+  assert.equal(babysat.hasMidRunInput, true);
+  assert.ok(babysat.lines.some((l) => /will need you again mid-run/.test(l)));
+  assert.notEqual(plain.planId, babysat.planId);
+});
+
+test("CLI gate: a mid-run-input plan is refused without explicit acceptance, runs with it", async () => {
+  const env = { ...process.env, RICOMMIT_DECISIONS_FILE: "/tmp/ricommit-plan-test-decisions2.json" };
+  const surfaces = JSON.stringify({ primary: { label: "driven app window", midRunInput: true } });
+  const planned = JSON.parse((await run("node", ["bin/ricommit.mjs", "plan", "second-opinion", "--brief", "gate test 2", "--demo", "--surfaces", surfaces], { cwd: process.cwd(), env })).stdout);
+  assert.equal(planned.plan.hasMidRunInput, true);
+  const refused = await run("node", ["bin/ricommit.mjs", "run", "second-opinion", "--brief", "gate test 2", "--demo", "--surfaces", surfaces, "--approved", planned.plan.planId], { cwd: process.cwd(), env })
+    .then(() => null, (e) => JSON.parse(e.stdout));
+  assert.equal(refused.status, "mid_run_input_not_accepted");
+  const done = JSON.parse((await run("node", ["bin/ricommit.mjs", "run", "second-opinion", "--brief", "gate test 2", "--demo", "--surfaces", surfaces, "--approved", planned.plan.planId, "--accept-mid-run-input"], { cwd: process.cwd(), env })).stdout);
+  assert.equal(done.status, "completed");
+});

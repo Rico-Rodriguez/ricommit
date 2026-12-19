@@ -303,3 +303,24 @@ Learned on the UI/UX pass, at the owner's direction:
 5. **If a control request times out, say it did not get through.** Never tell
    the user to tap a card or check a screen unless you have evidence it
    reached them.
+
+## Hardened transport — what the product now enforces (Dec 18, 2026)
+
+These are mechanisms, not advice:
+
+- **Capture files are automatic.** Every lane's packet ends with a
+  CAPTURE instruction naming its file (`ricommit-out/<recipe>-<step>.md`),
+  and the plan you show the user names each lane's file. Collect answers
+  from those files. If a lane's answer opens with "CAPTURE UNAVAILABLE:",
+  treat that lane as uncaptured and say so in the run record.
+- **Declare `midRunInput` honestly.** When you declare a lane's surface
+  via `--surfaces`, use the object form `{"label": "...", "midRunInput":
+  true}` for any surface that will need the user again mid-run (driven
+  windows with expiring approvals, code prompts, taps). The plan will
+  warn the user in plain words, and the run will REFUSE to start unless
+  you pass `--accept-mid-run-input` — pass it only when the user has
+  explicitly accepted that cost after seeing the warning. Default move:
+  re-staff the duty to a hands-off surface instead.
+- **Preflight now includes capture.** Before showing a plan, confirm for
+  each surface: sign-in, attachment delivery, generation, and that the
+  lane can write its capture file (or has a proven file route back).

@@ -183,3 +183,17 @@ Defaults follow the stakes: critique, synthesis, red team, and second-opinion ch
   generation, capture) before a plan is shown.
 - Report at every lane boundary, unprompted.
 - A timed-out control request "did not get through" — say exactly that.
+
+## Hardened transport (enforced by the product, Dec 18, 2026)
+
+- Lane packets automatically end with a CAPTURE instruction naming the
+  lane's file (`ricommit-out/<recipe>-<step>.md`); plans name each
+  lane's capture file. Collect answers from files. A lane answering
+  "CAPTURE UNAVAILABLE:" is uncaptured — record it, don't scrape for it.
+- Declare surfaces with `--surfaces` as `{"label": "...", "midRunInput":
+  true|false}`. A `midRunInput: true` lane warns the user in the plan
+  and the run refuses to start without `--accept-mid-run-input`, which
+  you pass only after the user explicitly accepts being pulled back in.
+  Prefer re-staffing to a hands-off surface.
+- Preflight per surface covers sign-in, attachments, generation, AND
+  capture — all proven before the plan is shown.

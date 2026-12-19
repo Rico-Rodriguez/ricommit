@@ -494,3 +494,29 @@ What held up: the critiques themselves (two independent lanes converged on
 the same top findings with measurements), the plan/approval discipline, and
 the file-attachment delivery route. The engine was never the problem tonight;
 the transport was.
+
+## Dec 18, 2026 (night, later) — transport hardened into the product
+
+At the owner's direction ("all this shit needs to be hardened in
+ricommit's files so future users don't run into these headaches"), the
+transport lessons stopped being advice and became mechanisms:
+
+1. **Capture-by-design is in the engine** (`src/capture.js`). Every lane
+   prompt, on every door, now ends with a CAPTURE instruction naming the
+   lane's file (`ricommit-out/<recipe>-<step>.md`), appended after the
+   truncation guard so it can never be cut. A surface that cannot write
+   files must open with "CAPTURE UNAVAILABLE:" — the failure surfaces in
+   the answer itself, not hours later.
+2. **Capture is part of the approved plan.** Each lane in `buildPlan`
+   carries its capture file, the plan lines read to the user name it,
+   and it is hashed into the planId.
+3. **Babysat surfaces are machine-flagged.** A surface declared with
+   `midRunInput: true` puts a plain-language warning in the plan lines
+   ("will need you again mid-run"), sets `hasMidRunInput`, is hashed
+   into the planId, and the CLI refuses to run the plan
+   (`mid_run_input_not_accepted`) unless the host passes
+   `--accept-mid-run-input` — the record that the user explicitly
+   accepted being pulled back in. The default answer to a babysat
+   surface is now "re-staff the duty," enforced by the tool.
+4. Tests: 36/36 (4 new — capture in plan, mid-run flag + warning + hash
+   binding, CLI refusal/acceptance, capture instruction in lane prompts).
