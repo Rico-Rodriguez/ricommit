@@ -1,81 +1,851 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="color-scheme" content="light" />
-<link rel="icon" href="data:," />
-<title>Ricommit — Stop being the messenger between your AIs</title>
-<style>
-  :root { --paper:#fbfaf7; --ink:#1c1a17; --muted:#6d675e; --line:#e3ded4; --red:#c22f1d; --blue:#274b9f; --card:#ffffff; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--paper); color:var(--ink); font-family: Georgia, "Times New Roman", serif; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 56px 24px 72px; }
-  .brand { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-  h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.08; margin: 18px 0 14px; font-weight: 600; }
-  .lede { font-size: 19px; line-height: 1.55; color: #3d3934; margin: 0 0 36px; }
-  .prompt-card { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--red); padding: 22px 22px 18px; }
-  .prompt-label { font-family: ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--red); margin-bottom: 10px; }
-  .prompt-text { font-size: 19px; line-height: 1.5; margin: 0 0 16px; }
-  button.copy { font-family: ui-monospace, Menlo, monospace; font-size: 13px; background: var(--ink); color: var(--paper); border: 0; padding: 10px 18px; cursor: pointer; }
-  button.copy:active { transform: translateY(1px); }
-  .copied { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--blue); margin-left: 10px; }
-  h2 { font-size: 15px; font-family: ui-monospace, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 48px 0 16px; }
-  ol.steps { margin: 0; padding-left: 22px; font-size: 17px; line-height: 1.6; }
-  ol.steps li { margin-bottom: 10px; }
-  ul.jobs { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-  ul.jobs li { display: flex; justify-content: space-between; gap: 16px; padding: 13px 2px; border-bottom: 1px solid var(--line); font-size: 17px; }
-  ul.jobs .cap { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted); white-space: nowrap; padding-top: 4px; }
-  .fine { color: var(--muted); font-size: 15px; line-height: 1.6; margin-top: 40px; }
-  footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 18px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  footer a { color: var(--blue); }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <div class="brand">Ricommit</div>
-  <h1>Stop being the messenger between your AIs.</h1>
-  <p class="lede">You already talk to an AI agent. Ricommit lets that agent put your other AIs to work — one drafts, another critiques, a third checks them both — with hard limits on how long they can go back and forth, and a clear record of where they disagreed. You never open another app. You just say this to the agent you already have:</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>Ricommit — Landing V3 (Live Simulation)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root{
+        --paper:#FBF9F3;
+        --paper-2:#F4F0E6;
+        --card:#FFFDF8;
+        --ink:#1D1A15;
+        --ink-soft:#4A453B;
+        --ink-faint:#8A8375;
+        --line:#D9D2C0;
+        --line-dark:#B9B09A;
+        --red:#BC2A1B;
+        --red-soft:#F7E3DF;
+        --blue:#1F3A7D;
+        --blue-soft:#E4E9F5;
+        --green:#2E6B34;
+      }
+      *{ box-sizing:border-box; }
+      html{ scroll-behavior:smooth; }
+      body{
+        margin:0;
+        background:var(--paper);
+        color:var(--ink);
+        font-family:"Archivo", system-ui, sans-serif;
+        font-size:17px;
+        line-height:1.55;
+        -webkit-font-smoothing:antialiased;
+      }
+      .mono{
+        font-family:"IBM Plex Mono", ui-monospace, monospace;
+        font-size:.72rem;
+        letter-spacing:.09em;
+        text-transform:uppercase;
+      }
+      .wrap{ max-width:1060px; margin:0 auto; padding:0 20px; }
+      a{ color:var(--blue); }
 
-  <div class="prompt-card">
-    <div class="prompt-label">Say this to your agent</div>
-    <p class="prompt-text" id="promptText">Install Ricommit for me from ricommit.com, set it up as one of your skills, and check which of my AI helpers you can reach. Then tell me in plain words what you found.</p>
-    <button class="copy" id="copyBtn" type="button">Copy</button><span class="copied" id="copiedMsg"></span>
-  </div>
+      /* ---------- Hero ---------- */
+      .hero{ padding:56px 0 8px; }
+      .hero .kicker{ color:var(--ink-soft); display:flex; align-items:center; gap:12px; }
+      .hero .kicker::after{ content:""; flex:1; border-top:1px solid var(--line-dark); }
+      h1{
+        font-size:clamp(2.3rem, 6.2vw, 4.1rem);
+        line-height:1.04;
+        font-weight:800;
+        letter-spacing:-0.015em;
+        margin:20px 0 18px;
+        max-width:16ch;
+      }
+      h1 .strike{ color:var(--red); }
+      .hero p.lede{ font-size:clamp(1.05rem, 2.4vw, 1.3rem); color:var(--ink-soft); max-width:56ch; margin:0 0 14px; }
+      .hero p.lede strong{ color:var(--ink); font-weight:600; }
+      .hero .plain-facts{ display:flex; flex-wrap:wrap; gap:8px 22px; margin:18px 0 6px; }
+      .hero .plain-facts span{ font-family:"IBM Plex Mono", monospace; font-size:.78rem; color:var(--ink-soft); }
+      .hero .plain-facts span::before{ content:"— "; color:var(--red); }
 
-  <h2>What happens next</h2>
-  <ol class="steps">
-    <li>Your agent installs Ricommit and checks your helpers — the AI programs and accounts you already have.</li>
-    <li>From then on, just ask in plain words: &ldquo;Get a second opinion on this,&rdquo; &ldquo;Have one of them draft it and another tear it apart.&rdquo;</li>
-    <li>Your agent runs the job, keeps the whole picture itself, and reports back: the answer, where the helpers disagreed, and what it decided.</li>
-  </ol>
+      /* ---------- Prompt card (main CTA) ---------- */
+      .prompt-section{ padding:34px 0 10px; }
+      .section-label{ display:flex; align-items:center; gap:12px; color:var(--ink-soft); margin-bottom:14px; }
+      .section-label::after{ content:""; flex:1; border-top:1px solid var(--line-dark); }
+      .prompt-card{
+        background:var(--card);
+        border:1.5px solid var(--ink);
+        box-shadow:6px 6px 0 var(--paper-2), 6px 6px 0 1.5px var(--line-dark);
+        padding:26px 26px 22px;
+      }
+      .prompt-card h2{ font-size:clamp(1.4rem, 3.4vw, 1.9rem); font-weight:700; margin:0 0 6px; letter-spacing:-0.01em; }
+      .prompt-card p.sub{ color:var(--ink-soft); margin:0 0 18px; max-width:58ch; }
+      .sentence-box{
+        border:1px solid var(--line-dark);
+        background:var(--paper);
+        padding:18px 18px 16px;
+        font-size:clamp(1.02rem, 2.4vw, 1.22rem);
+        line-height:1.5;
+        font-weight:500;
+      }
+      .sentence-box .mono{ display:block; color:var(--ink-faint); margin-bottom:8px; font-weight:500; }
+      .prompt-actions{ display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:18px; }
+      .btn-copy{
+        appearance:none; border:0; cursor:pointer;
+        background:var(--red); color:#FFF7F2;
+        font-family:"Archivo", sans-serif; font-weight:700; font-size:1rem;
+        padding:13px 26px; min-height:48px;
+        border-radius:2px;
+      }
+      .btn-copy:active{ transform:translateY(1px); }
+      .copy-note{ font-family:"IBM Plex Mono", monospace; font-size:.8rem; color:var(--ink-soft); }
+      .copy-note.ok{ color:var(--green); font-weight:600; }
 
-  <h2>The jobs it runs</h2>
-  <ul class="jobs">
-    <li><span>Second Opinion</span><span class="cap">max 2 rounds</span></li>
-    <li><span>Draft &rarr; Critique &rarr; Revise</span><span class="cap">max 3 rounds</span></li>
-    <li><span>Research &rarr; Second Opinion &rarr; Synthesis</span><span class="cap">max 3 rounds</span></li>
-    <li><span>Red Team My Plan</span><span class="cap">max 2 rounds</span></li>
-    <li><span>Meeting Prep</span><span class="cap">max 2 rounds</span></li>
-  </ul>
+      /* ---------- Simulation ---------- */
+      .sim-section{ padding:40px 0 6px; }
+      .sim-frame{ border:1.5px solid var(--ink); background:var(--card); }
+      .sim-topbar{
+        display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+        border-bottom:1.5px solid var(--ink);
+        padding:10px 14px;
+        background:var(--paper-2);
+      }
+      .sim-tag{ display:flex; align-items:center; gap:9px; font-family:"IBM Plex Mono", monospace; font-size:.74rem; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-soft); }
+      .sim-tag .sq{ width:9px; height:9px; background:var(--red); display:inline-block; flex:none; }
+      .sim-tag strong{ color:var(--ink); }
+      .sim-controls{ display:flex; gap:8px; }
+      .sim-controls button{
+        appearance:none; cursor:pointer;
+        font-family:"IBM Plex Mono", monospace; font-size:.78rem; letter-spacing:.05em; text-transform:uppercase;
+        background:var(--card); color:var(--ink);
+        border:1.5px solid var(--ink); border-radius:2px;
+        padding:8px 16px; min-height:40px; min-width:96px;
+      }
+      .sim-controls button:active{ background:var(--ink); color:var(--paper); }
+      .sim-progress{ height:3px; background:var(--line); }
+      .sim-progress > div{ height:100%; width:0%; background:var(--ink); }
+      .sim-grid{ display:grid; grid-template-columns:1fr; }
+      @media (min-width:860px){
+        .sim-grid{ grid-template-columns:5fr 6fr; }
+        .chat{ border-right:1px solid var(--line-dark); }
+      }
 
-  <p class="fine">No new accounts, no API keys, nothing new to learn. Ricommit works through the AI subscriptions and programs you already have, and it stops on its own when a job hits its round limit — your helpers never argue in circles on your dime.</p>
+      /* Chat side */
+      .chat{ padding:18px 18px 20px; display:flex; flex-direction:column; gap:14px; min-height:340px; }
+      .chat-head{ font-family:"IBM Plex Mono", monospace; font-size:.72rem; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-faint); border-bottom:1px solid var(--line); padding-bottom:8px; }
+      .msg{ max-width:100%; }
+      .msg .who{ font-family:"IBM Plex Mono", monospace; font-size:.68rem; letter-spacing:.09em; text-transform:uppercase; margin-bottom:4px; }
+      .msg.user{ align-self:flex-end; text-align:left; max-width:88%; }
+      .msg.user .who{ color:var(--ink-faint); text-align:right; }
+      .msg.user .bubble{
+        background:var(--ink); color:var(--paper);
+        padding:11px 14px; border-radius:10px 10px 2px 10px;
+        font-size:.98rem; line-height:1.45;
+      }
+      .caret{ display:inline-block; width:8px; height:1em; background:var(--paper); vertical-align:-2px; margin-left:2px; animation:blink 0.8s steps(1) infinite; }
+      @keyframes blink{ 50%{ opacity:0; } }
+      .msg.agent .who{ color:var(--blue); }
+      .msg.agent .bubble{
+        background:var(--paper); border:1px solid var(--line-dark);
+        padding:11px 14px; border-radius:10px 10px 10px 2px;
+        font-size:.98rem; line-height:1.5;
+      }
+      .typing-dots{ display:none; align-items:center; gap:5px; padding:12px 14px; }
+      .typing-dots.on{ display:inline-flex; }
+      .typing-dots i{ width:7px; height:7px; border-radius:50%; background:var(--ink-faint); animation:tdot 1.1s ease-in-out infinite; }
+      .typing-dots i:nth-child(2){ animation-delay:.18s; }
+      .typing-dots i:nth-child(3){ animation-delay:.36s; }
+      @keyframes tdot{ 0%,60%,100%{ transform:translateY(0); opacity:.45; } 30%{ transform:translateY(-4px); opacity:1; } }
 
-  <footer>
-    <span>Ricommit — a tool for your agent, not another app for you.</span>
-    <span>Source, for agents and the curious: <a href="https://github.com/Rico-Rodriguez/ricommit">GitHub</a></span>
-  </footer>
-</div>
-<script>
-  document.getElementById("copyBtn").addEventListener("click", async () => {
-    const text = document.getElementById("promptText").textContent.trim();
-    try { await navigator.clipboard.writeText(text); } catch (e) {
-      const r = document.createRange(); r.selectNodeContents(document.getElementById("promptText"));
-      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-      document.execCommand("copy");
-    }
-    document.getElementById("copiedMsg").textContent = "Copied — paste it to your agent.";
-  });
-</script>
-</body>
+      /* Plan card inside chat */
+      .plan-card{ border:1.5px solid var(--ink); background:var(--card); }
+      .plan-card .plan-head{
+        border-bottom:1px solid var(--line); padding:9px 13px;
+        display:flex; justify-content:space-between; align-items:center; gap:10px;
+        font-family:"IBM Plex Mono", monospace; font-size:.7rem; letter-spacing:.09em; text-transform:uppercase;
+      }
+      .plan-card .plan-head .tag-run{ color:var(--green); font-weight:600; display:none; }
+      .plan-card.approved .plan-head .tag-run{ display:inline; }
+      .plan-card.approved .plan-head .tag-wait{ display:none; }
+      .plan-body{ padding:12px 13px 13px; font-size:.94rem; line-height:1.5; }
+      .plan-body p{ margin:0 0 9px; }
+      .plan-body ul{ margin:0 0 9px; padding:0; list-style:none; }
+      .plan-body li{ padding:5px 0; border-top:1px dashed var(--line); }
+      .plan-body li:first-child{ border-top:0; }
+      .duty{ color:var(--blue); font-weight:700; }
+      .where{ font-family:"IBM Plex Mono", monospace; font-size:.74rem; color:var(--ink-soft); }
+      .plan-limit{ font-family:"IBM Plex Mono", monospace; font-size:.78rem; background:var(--paper-2); border:1px solid var(--line); padding:7px 10px; }
+      .plan-actions{ display:flex; gap:9px; padding:0 13px 13px; }
+      .btn-run{
+        appearance:none; border:0; cursor:pointer;
+        background:var(--red); color:#FFF7F2;
+        font-family:"Archivo", sans-serif; font-weight:700; font-size:.95rem;
+        padding:11px 20px; min-height:44px; border-radius:2px;
+      }
+      .btn-run.pulse{ animation:pulse 0.9s ease-in-out infinite; }
+      @keyframes pulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(188,42,27,.45);} 50%{ box-shadow:0 0 0 7px rgba(188,42,27,0);} }
+      .btn-run.done{ background:var(--green); animation:none; box-shadow:none; }
+      .btn-notnow{
+        appearance:none; cursor:pointer; background:transparent; color:var(--ink-soft);
+        border:1.5px solid var(--line-dark); font-family:"Archivo", sans-serif; font-weight:600; font-size:.95rem;
+        padding:11px 16px; min-height:44px; border-radius:2px;
+      }
+      .plan-card.approved .btn-notnow{ opacity:.35; }
+      .plan-card.stopped .btn-run{ opacity:.35; }
+      .plan-card.stopped .btn-notnow{ border-color:var(--red); color:var(--red); }
+      .plan-head #planState{ color:var(--ink-soft); font-weight:600; text-align:right; }
+      .plan-card.approved .plan-head #planState{ color:var(--green); }
+      .plan-card.stopped .plan-head #planState{ color:var(--red); }
+      .sim-state{
+        font-family:"IBM Plex Mono", monospace; font-size:.78rem; letter-spacing:.05em;
+        color:var(--ink-soft); background:var(--card);
+        border-bottom:1px solid var(--line); padding:8px 14px;
+      }
+      .repeat-copy{ border:1.5px dashed var(--line-dark); background:var(--paper); padding:14px 14px 4px; }
+      .repeat-copy-title{ font-weight:700; margin:0 0 4px; }
+      .repeat-copy-sub{ color:var(--ink-soft); font-size:.94rem; margin:0; }
+      .repeat-copy .prompt-actions{ margin-top:12px; }
+
+      /* Behind the scenes */
+      .bts{ position:relative; padding:18px; background:var(--paper); overflow:hidden; }
+      .bts-head{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:8px; border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:14px; }
+      .bts-head .bts-title{ font-family:"IBM Plex Mono", monospace; font-size:.72rem; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-soft); }
+      .round-counter{ font-family:"IBM Plex Mono", monospace; font-size:.95rem; font-weight:600; letter-spacing:.06em; }
+      .round-counter .of{ color:var(--ink-faint); font-weight:400; }
+      .cap-badge{
+        display:none; margin-top:8px;
+        font-family:"IBM Plex Mono", monospace; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase;
+        border:1.5px solid var(--ink); padding:5px 9px; background:var(--card);
+      }
+      .cap-badge.on{ display:inline-block; }
+      .lane{
+        border:1px solid var(--line); background:var(--card);
+        padding:12px 14px; margin-bottom:10px;
+        opacity:.45; transition:opacity .3s, border-color .3s, box-shadow .3s;
+      }
+      .lane.active{ opacity:1; border-color:var(--ink); box-shadow:4px 4px 0 var(--paper-2); }
+      .lane.done{ opacity:1; }
+      .lane-top{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+      .lane-duty{ color:var(--blue); font-weight:700; font-size:1rem; display:flex; align-items:center; gap:8px; }
+      .lane-dot{ width:8px; height:8px; border-radius:50%; background:var(--line-dark); flex:none; }
+      .lane.active .lane-dot{ background:var(--blue); animation:tdot 1s ease-in-out infinite; }
+      .lane.done .lane-dot{ background:var(--green); animation:none; }
+      .lane-helper{ font-family:"IBM Plex Mono", monospace; font-size:.72rem; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.07em; }
+      .lane-status{ color:var(--ink-soft); font-size:.93rem; margin-top:5px; min-height:1.4em; }
+      .lane-chip{
+        display:none; margin-top:8px;
+        font-size:.9rem; font-weight:600;
+        background:var(--blue-soft); border:1px solid var(--blue);
+        color:var(--ink); padding:7px 10px;
+      }
+      .lane-chip.on{ display:block; }
+      .lane-objection{ display:none; margin-top:8px; font-size:.9rem; color:var(--red); font-weight:600; }
+      .lane-objection.on{ display:block; }
+      .lane-state{ font-family:"IBM Plex Mono", monospace; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); }
+      .lane.done .lane-state{ color:var(--green); font-weight:600; }
+      .stamp{
+        position:absolute; top:46%; left:50%;
+        transform:translate(-50%,-50%) rotate(-7deg) scale(1.5);
+        border:3px solid var(--red); color:var(--red);
+        font-weight:800; font-size:clamp(1rem, 3.4vw, 1.45rem); letter-spacing:.04em;
+        padding:8px 18px; background:rgba(251,249,243,.92);
+        text-transform:uppercase; text-align:center;
+        opacity:0; pointer-events:none; max-width:88%; text-align:center;
+      }
+      .stamp.on{ opacity:1; transform:translate(-50%,-50%) rotate(-7deg) scale(1); transition:transform .18s ease-out, opacity .12s; }
+      .stamp small{ display:block; font-family:"IBM Plex Mono", monospace; font-weight:500; font-size:.62rem; letter-spacing:.12em; }
+      .log-line{
+        display:none; margin-top:4px;
+        font-family:"IBM Plex Mono", monospace; font-size:.76rem; line-height:1.6;
+        color:var(--ink-soft); border-top:1px dashed var(--line-dark); padding-top:10px;
+      }
+      .log-line.on{ display:block; }
+      .log-line b{ color:var(--red); font-weight:600; }
+      .bts-idle-note{ font-family:"IBM Plex Mono", monospace; font-size:.76rem; color:var(--ink-faint); }
+      .bts.live .bts-idle-note{ display:none; }
+      .hidden{ display:none !important; }
+
+      /* ---------- Explainer ---------- */
+      .steps{ padding:38px 0 8px; }
+      .steps h2, .jobs h2, .faq h2{ font-size:clamp(1.5rem, 3.6vw, 2.1rem); font-weight:700; letter-spacing:-0.01em; margin:0 0 6px; }
+      .steps .sub, .jobs .sub{ color:var(--ink-soft); margin:0 0 22px; max-width:60ch; }
+      .step-grid{ display:grid; grid-template-columns:1fr; gap:0; border-top:1.5px solid var(--ink); }
+      @media (min-width:760px){ .step-grid{ grid-template-columns:repeat(3, 1fr); } }
+      .step{ padding:18px 18px 20px 0; border-bottom:1px solid var(--line); }
+      @media (min-width:760px){
+        .step{ border-bottom:0; border-right:1px solid var(--line); padding:18px 20px 6px; }
+        .step:first-child{ padding-left:0; }
+        .step:last-child{ border-right:0; }
+      }
+      .step .num{ font-family:"IBM Plex Mono", monospace; font-size:.78rem; color:var(--red); font-weight:600; letter-spacing:.08em; }
+      .step h3{ font-size:1.12rem; font-weight:700; margin:6px 0 6px; }
+      .step p{ color:var(--ink-soft); margin:0; font-size:.98rem; }
+
+      /* ---------- Jobs ---------- */
+      .jobs{ padding:40px 0 8px; }
+      .job-list{ border-top:1.5px solid var(--ink); }
+      .job{ display:grid; grid-template-columns:1fr; gap:4px 18px; padding:16px 0; border-bottom:1px solid var(--line); align-items:baseline; }
+      @media (min-width:760px){ .job{ grid-template-columns:250px 1fr auto; } }
+      .job .job-name{ font-weight:700; font-size:1.08rem; }
+      .job .job-name .demo-tag{ display:inline-block; vertical-align:2px; margin-left:8px; font-family:"IBM Plex Mono", monospace; font-size:.62rem; letter-spacing:.08em; text-transform:uppercase; color:var(--red); border:1px solid var(--red); padding:2px 6px; }
+      .job p{ margin:0; color:var(--ink-soft); font-size:.97rem; }
+      .job .cap{ font-family:"IBM Plex Mono", monospace; font-size:.74rem; letter-spacing:.06em; text-transform:uppercase; border:1.5px solid var(--ink); padding:6px 10px; white-space:nowrap; justify-self:start; background:var(--card); }
+      @media (min-width:760px){ .job .cap{ justify-self:end; } }
+
+      /* ---------- FAQ ---------- */
+      .faq{ padding:40px 0 10px; }
+      .faq-list{ border-top:1.5px solid var(--ink); margin-top:16px; }
+      details{ border-bottom:1px solid var(--line); }
+      summary{
+        cursor:pointer; list-style:none;
+        font-weight:700; font-size:1.05rem;
+        padding:16px 34px 16px 0; position:relative; min-height:44px;
+      }
+      summary::-webkit-details-marker{ display:none; }
+      summary::after{
+        content:"+"; position:absolute; right:4px; top:50%; transform:translateY(-50%);
+        font-family:"IBM Plex Mono", monospace; font-weight:400; font-size:1.3rem; color:var(--red);
+      }
+      details[open ] summary::after{ content:"–"; }
+      details .answer{ padding:0 0 18px; color:var(--ink-soft); max-width:62ch; }
+      details .answer p{ margin:0; }
+      details .answer strong{ color:var(--ink); }
+
+      /* ---------- Footer ---------- */
+      footer{ margin-top:44px; border-top:1.5px solid var(--ink); padding:20px 0 34px; }
+      footer .foot-row{ display:flex; flex-wrap:wrap; gap:8px 26px; align-items:baseline; justify-content:space-between; }
+      footer p{ margin:0; color:var(--ink-soft); font-size:.92rem; }
+      footer a{ font-family:"IBM Plex Mono", monospace; font-size:.78rem; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft); text-underline-offset:3px; padding:10px 0; display:inline-block; }
+      footer a:hover{ color:var(--red); }
+
+      @media (prefers-reduced-motion: reduce){
+        .caret, .typing-dots i, .lane.active .lane-dot, .btn-run.pulse{ animation:none !important; }
+        html{ scroll-behavior:auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- HERO -->
+      <header class="hero">
+        <div class="kicker mono">For people who would rather just ask</div>
+        <h1>Stop being the <span class="strike">messenger</span> between your AIs.</h1>
+        <p class="lede">You probably have more than one AI helper by now. Ricommit lets <strong>your own agent</strong> put them to work as a team — one looks things up, one gives a second opinion, one pulls it all together — while you just ask your question and read <strong>one clear answer</strong>.</p>
+        <div class="plain-facts">
+          <span>No coding</span>
+          <span>No new accounts</span>
+          <span>You approve each team job before helpers start</span>
+          <span>Every job has a hard stopping point</span>
+        </div>
+      </header>
+
+      <!-- PROMPT CARD / MAIN CTA -->
+      <section class="prompt-section" id="get-started">
+        <div class="section-label mono">The only step</div>
+        <div class="prompt-card">
+          <h2>Say this to your agent</h2>
+          <p class="sub">Copy the sentence below and paste it into the AI agent you already talk to. It does the rest, then tells you in plain words what it found.</p>
+          <div class="sentence-box">
+            <span class="mono">Say exactly this</span>
+            <span id="installSentence">Install Ricommit for me from ricommit.com, set it up as one of your skills, and check which of my AI helpers you can reach. Then tell me in plain words what you found.</span>
+          </div>
+          <div class="prompt-actions">
+            <button class="btn-copy" id="btnCopy" type="button">Copy the sentence</button>
+            <span class="copy-note" id="copyNote">Then paste it to your agent — that's the whole setup.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SIMULATION -->
+      <section class="sim-section" id="demo">
+        <div class="section-label mono">Watch it work — two bathroom quotes, checked three ways</div>
+        <div class="sim-frame">
+          <div class="sim-topbar">
+            <div class="sim-tag"><span class="sq"></span><span><strong>Simulated demo</strong> — a made-up run, played out so you can see how it works</span></div>
+            <div class="sim-controls">
+              <button id="btnPause" type="button">Pause</button>
+              <button id="btnReplay" type="button">Replay</button>
+            </div>
+          </div>
+          <div class="sim-progress"><div id="simBar"></div></div>
+          <div class="sim-state" id="simState" aria-live="polite">Demo playing — the plan comes first, then it waits for you.</div>
+          <div class="sim-grid">
+
+            <!-- Chat -->
+            <div class="chat" aria-label="Simulated chat with your agent">
+              <div class="chat-head">Your chat with your agent</div>
+
+              <div class="msg user hidden" id="msgUser">
+                <div class="who">You</div>
+                <div class="bubble"><span id="msgUserText"></span><span class="caret" id="userCaret"></span></div>
+              </div>
+
+              <div class="msg agent hidden" id="agentTypingRow">
+                <div class="who">Your agent</div>
+                <span class="typing-dots" id="agentDots"><i></i><i></i><i></i></span>
+              </div>
+
+              <div class="plan-card hidden" id="planCard">
+                <div class="plan-head">
+                  <span>The plan — before anything runs</span>
+                  <span class="tag-wait" id="planState">Waiting for your approval.</span>
+                </div>
+                <div class="plan-body">
+                  <p>Here's what I'd like to do with your two bathroom quotes:</p>
+                  <ul>
+                    <li><span class="duty">The researcher</span> looks up what the tile work and permits included in the first bid usually cost on their own, so the two bids can be compared like-for-like. <span class="where">Gemini — in a web chat</span></li>
+                    <li><span class="duty">The second opinion</span> reads both quotes line by line and checks what each one includes — and what each one leaves out. <span class="where">Codex — the program on your PC</span></li>
+                    <li><span class="duty">I put it together</span> into one answer, disagreements included. <span class="where">Your agent</span></li>
+                  </ul>
+                  <div class="plan-limit">ROUND LIMIT: 3 ROUNDS, THEN IT STOPS — NO MATTER WHAT</div>
+                </div>
+                <div class="plan-actions">
+                  <button class="btn-run" id="btnRun" type="button">Yes, run it</button>
+                  <button class="btn-notnow" id="btnNotNow" type="button">Not now</button>
+                </div>
+              </div>
+
+              <div class="msg agent hidden" id="msgFinal">
+                <div class="who">Your agent</div>
+                <div class="bubble">
+                  <strong>Short answer: the $18,500 bid is the better deal — by $400 — once you compare the same work.</strong><br /><br />
+                  The two bids don't cover the same job:<br />
+                  — The <strong>$18,500</strong> bid includes tile and permits.<br />
+                  — The <strong>$17,000</strong> bid includes neither.<br /><br />
+                  Now add the extras to the cheaper bid, at the prices the researcher found:<br />
+                  $17,000 + $1,300 for tile + $600 for permits = <strong>$18,900</strong>.<br />
+                  That's $400 more than the $18,500 bid — for the same finished bathroom.<br /><br />
+                  One heads-up: my helpers <strong>disagreed at first</strong> — one picked the $17,000 bid on sticker price alone, the other flagged the missing extras. That split is saved in your record, not hidden.
+                </div>
+              </div>
+
+              <div class="repeat-copy hidden" id="repeatCopy">
+                <p class="repeat-copy-title">Want to try it with your own agent?</p>
+                <p class="repeat-copy-sub">Same sentence as the top of the page — copy it and paste it into the AI agent you already talk to.</p>
+                <div class="prompt-actions">
+                  <button class="btn-copy" id="btnCopy2" type="button">Copy the sentence</button>
+                  <span class="copy-note" id="copyNote2">Then paste it to your agent — that's the whole setup.</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Behind the scenes -->
+            <div class="bts" id="btsPanel" aria-label="Behind the scenes: helpers at work">
+              <div class="bts-head">
+                <div>
+                  <div class="bts-title">Behind the scenes — your helpers at work</div>
+                  <div class="cap-badge" id="capBadge">Completed · 3 of 3 rounds.</div>
+                </div>
+                <div class="round-counter" id="roundCounter">ROUND – <span class="of">/ 3</span></div>
+              </div>
+
+              <p class="bts-idle-note" id="btsIdle">Nothing is running yet. Your helpers only start once you approve the plan in the chat.</p>
+
+              <div class="lane" id="laneResearcher">
+                <div class="lane-top">
+                  <span class="lane-duty"><span class="lane-dot"></span>The researcher</span>
+                  <span class="lane-state" data-state>Waiting</span>
+                </div>
+                <div class="lane-helper">Gemini · web chat</div>
+                <div class="lane-status" data-status></div>
+                <div class="lane-chip" id="chipResearcher">Tile work on its own: about $1,300 · Permits on their own: about $600</div>
+                <div class="lane-objection" id="objectionResearcher">Wait — on sticker price alone, the $17,000 bid wins. Those extras have to be priced before anyone calls it cheaper.</div>
+              </div>
+
+              <div class="lane" id="laneCritic">
+                <div class="lane-top">
+                  <span class="lane-duty"><span class="lane-dot"></span>The second opinion</span>
+                  <span class="lane-state" data-state>Waiting</span>
+                </div>
+                <div class="lane-helper">Codex · program on your PC</div>
+                <div class="lane-status" data-status></div>
+                <div class="lane-chip" id="chipCritic">Bid check: the $18,500 bid includes tile and permits. The $17,000 bid includes neither.</div>
+              </div>
+
+              <div class="lane" id="laneSynth">
+                <div class="lane-top">
+                  <span class="lane-duty"><span class="lane-dot"></span>The synthesizer</span>
+                  <span class="lane-state" data-state>Waiting</span>
+                </div>
+                <div class="lane-helper">Your agent · pulls it together</div>
+                <div class="lane-status" data-status></div>
+                <div class="lane-chip" id="chipSynth">$17,000 + $1,300 tile + $600 permits = $18,900 — the working is shown in the answer.</div>
+              </div>
+
+              <div class="stamp" id="stamp">They disagree<small>Written into the record</small></div>
+
+              <div class="log-line" id="logLine"><b>Record:</b> the researcher priced the extras the cheaper bid leaves out at $1,900 in total ($1,300 tile + $600 permits); the second opinion confirmed the $17,000 bid excludes both. Both views saved. Your agent's answer has to reckon with both.</div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- WHAT JUST HAPPENED -->
+      <section class="steps">
+        <div class="section-label mono">In plain words</div>
+        <h2>What just happened</h2>
+        <p class="sub">That's the whole product. Three things, and you only did the first one.</p>
+        <div class="step-grid">
+          <div class="step">
+            <div class="num">STEP 1</div>
+            <h3>You asked once</h3>
+            <p>You said it in plain words to your own agent — the same way you'd ask anything else. No forms, no settings, no new app to learn.</p>
+          </div>
+          <div class="step">
+            <div class="num">STEP 2</div>
+            <h3>Your agent showed the plan first</h3>
+            <p>Who would do what, where each helper runs, and exactly when it stops. Nothing started until you tapped yes — and that's the rule every single time.</p>
+          </div>
+          <div class="step">
+            <div class="num">STEP 3</div>
+            <h3>You got one answer</h3>
+            <p>Your helpers looked it up, checked each other, and combined what they found. Where they disagreed, you were told — it's written down, not smoothed over.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- JOBS -->
+      <section class="jobs">
+        <div class="section-label mono">The menu</div>
+        <h2>Five example jobs</h2>
+        <p class="sub">You name the job in plain words. Your agent shows you the plan and the stopping point before anything runs — every job has one, and it can't be stretched.</p>
+        <div class="job-list">
+          <div class="job">
+            <div class="job-name">Second Opinion</div>
+            <p>One helper answers your question. A different helper checks that answer on its own, without being told what the first one said.</p>
+            <div class="cap">Max 2 rounds</div>
+          </div>
+          <div class="job">
+            <div class="job-name">Draft, Critique, Revise</div>
+            <p>One helper writes it — an email, a letter, a post. Another picks it apart. The first one fixes it. You get the stronger version.</p>
+            <div class="cap">Max 3 rounds</div>
+          </div>
+          <div class="job">
+            <div class="job-name">Research, Second Opinion, Synthesis<span class="demo-tag">The one in the demo</span></div>
+            <p>One helper looks it up, another gives an independent take, and your agent combines them into one answer you can act on.</p>
+            <div class="cap">Max 3 rounds</div>
+          </div>
+          <div class="job">
+            <div class="job-name">Red Team My Plan</div>
+            <p>Your helpers argue against your plan on purpose — a trip, a purchase, a big decision — so the weak spots show up before real life finds them.</p>
+            <div class="cap">Max 2 rounds</div>
+          </div>
+          <div class="job">
+            <div class="job-name">Meeting Prep</div>
+            <p>Your helpers pull together what matters, the questions you're likely to get, and the points you don't want to forget — before you walk in.</p>
+            <div class="cap">Max 2 rounds</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="faq">
+        <div class="section-label mono">Fair questions</div>
+        <h2>Before you ask</h2>
+        <div class="faq-list">
+          <details>
+            <summary>What do I need?</summary>
+            <div class="answer"><p>An AI agent you already talk to — like Muse — and at least one other AI helper it can reach. That's it. <strong>No new accounts, no keys to copy around, nothing to install by hand.</strong> The sentence at the top of this page is the entire setup: your agent does it and reports back what it found.</p></div>
+          </details>
+          <details>
+            <summary>Does it cost extra?</summary>
+            <div class="answer"><p><strong>No.</strong> Ricommit is free. It works through the AI helpers you already have — but your existing AI plans and their usage limits still apply, so a team job uses your plans the same way asking those helpers yourself would.</p></div>
+          </details>
+          <details>
+            <summary>Do I need to know coding?</summary>
+            <div class="answer"><p><strong>No — none at all.</strong> You talk to your agent the way you already do, in plain words. If a sentence on this page doesn't make sense to you, that's a bug in the page, not a gap in you.</p></div>
+          </details>
+          <details>
+            <summary>What if my helpers disagree?</summary>
+            <div class="answer"><p>Then you get told, plainly. Disagreements are <strong>written into the record</strong> and flagged in your answer — never quietly averaged away. Your agent still gives you one clear answer, but you'll know exactly where the helpers split and why.</p></div>
+          </details>
+          <details>
+            <summary>Can it run away and spend forever?</summary>
+            <div class="answer"><p><strong>No.</strong> Every job has a hard round limit — two or three rounds, then it stops, no matter what. And your agent shows you the plan and waits for your yes before anything runs. <strong>Every run, every time, no exceptions.</strong></p></div>
+          </details>
+        </div>
+      </section>
+
+      <!-- FOOTER -->
+      <footer>
+        <div class="foot-row">
+          <p>Ricommit — your agent, with a team behind it. Free, and yours to inspect.</p>
+          <a href="https://github.com/Rico-Rodriguez/ricommit" target="_blank" rel="noopener">The source, for agents and the curious → GitHub</a>
+        </div>
+      </footer>
+
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ---------- Copy buttons (top of page + repeated after the demo) ---------- */
+        var sentence = document.getElementById("installSentence").textContent.trim();
+        function wireCopy(btn, note) {
+          if (!btn || !note) return;
+          var defaultBtn = btn.textContent;
+          var defaultNote = note.textContent;
+          var timer = null;
+          function succeeded() {
+            btn.textContent = "Copied";
+            note.textContent = "Copied — now paste it into your agent's chat.";
+            note.classList.add("ok");
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+              btn.textContent = defaultBtn;
+              note.textContent = defaultNote;
+              note.classList.remove("ok");
+            }, 4000);
+          }
+          function failed() {
+            /* Never claim success: tell the visitor how to copy it by hand. */
+            btn.textContent = defaultBtn;
+            note.textContent = "Copy didn't work here — select the sentence at the top of the page and copy it manually.";
+            note.classList.remove("ok");
+          }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = sentence;
+            ta.style.position = "fixed"; ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = false;
+            try { ok = document.execCommand("copy") === true; } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            if (ok) { succeeded(); } else { failed(); }
+          }
+          btn.addEventListener("click", function () {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(sentence).then(succeeded, function () { fallback(); });
+            } else { fallback(); }
+          });
+        }
+        wireCopy(document.getElementById("btnCopy"), document.getElementById("copyNote"));
+        wireCopy(document.getElementById("btnCopy2"), document.getElementById("copyNote2"));
+
+        /* ---------- Simulation ----------
+           The demo plays up to the plan card, then STOPS and waits.
+           Nothing after the plan runs on a timer: only a real click on
+           "Yes, run it" starts the rounds, "Not now" stops the demo,
+           and the finished answer stays on screen until Replay. */
+        var INTRO_END = 5.2, RUN_LEN = 16.7;
+        var USER_TEXT = "I got two bathroom quotes — $18,500 that includes tile and permits, and $17,000 that doesn't. Which one is actually better?";
+        var TYPE_START = 0.6, TYPE_END = 3.5;
+
+        var el = function (id) { return document.getElementById(id); };
+        var msgUser = el("msgUser"), msgUserText = el("msgUserText"), userCaret = el("userCaret");
+        var typingRow = el("agentTypingRow"), agentDots = el("agentDots");
+        var planCard = el("planCard"), btnRun = el("btnRun"), btnNotNow = el("btnNotNow");
+        var planState = el("planState"), simState = el("simState");
+        var msgFinal = el("msgFinal"), repeatCopy = el("repeatCopy");
+        var bts = el("btsPanel"), roundCounter = el("roundCounter"), capBadge = el("capBadge");
+        var stamp = el("stamp"), logLine = el("logLine");
+        var simBar = el("simBar");
+        var btnPause = el("btnPause"), btnReplay = el("btnReplay");
+
+        var lanes = {
+          researcher: { root: el("laneResearcher"), status: el("laneResearcher").querySelector("[data-status]"), state: el("laneResearcher").querySelector("[data-state]") },
+          critic:     { root: el("laneCritic"),     status: el("laneCritic").querySelector("[data-status]"),     state: el("laneCritic").querySelector("[data-state]") },
+          synth:      { root: el("laneSynth"),      status: el("laneSynth").querySelector("[data-status]"),      state: el("laneSynth").querySelector("[data-state]") }
+        };
+        function laneSet(key, mode, statusText, stateText) {
+          var L = lanes[key];
+          L.root.classList.remove("active", "done");
+          if (mode) L.root.classList.add(mode);
+          if (statusText !== null && statusText !== undefined) L.status.textContent = statusText;
+          if (stateText) L.state.textContent = stateText;
+        }
+        function setRound(n) {
+          roundCounter.innerHTML = "ROUND " + n + " <span class=\"of\">/ 3</span>";
+        }
+        function showTyping(on) {
+          if (on) { typingRow.classList.remove("hidden"); agentDots.classList.add("on"); }
+          else { typingRow.classList.add("hidden"); agentDots.classList.remove("on"); }
+        }
+
+        /* Demo states: intro → waiting → running → completed, or waiting → stopped. */
+        var simPhase = "intro";
+        function setSimState(text) { simState.textContent = text; }
+
+        var introSteps = [
+          { t: TYPE_START, fn: function () { msgUser.classList.remove("hidden"); } },
+          { t: TYPE_END, fn: function () { userCaret.style.display = "none"; } },
+          { t: 3.9, fn: function () { showTyping(true); } },
+          { t: INTRO_END, fn: function () {
+              showTyping(false);
+              planCard.classList.remove("hidden");
+              btnRun.classList.add("pulse");
+              enterWaiting();
+          } }
+        ];
+
+        function enterWaiting() {
+          simPhase = "waiting";
+          planState.textContent = "Waiting for your approval.";
+          setSimState("Waiting for your approval.");
+        }
+
+        /* Run steps: timed from the visitor's click on "Yes, run it", never before. */
+        var runSteps = [
+          { t: 0, fn: function () {
+              btnRun.classList.remove("pulse"); btnRun.classList.add("done");
+              btnRun.textContent = "Yes, run it — running";
+              planCard.classList.add("approved");
+              planState.textContent = "You said yes — running";
+              setSimState("Running — your helpers are at work.");
+              bts.classList.add("live");
+              setRound(1);
+              laneSet("researcher", "active", "Looking up what tile work and permits usually cost on their own…", "Working");
+          } },
+          { t: 3.3, fn: function () {
+              el("chipResearcher").classList.add("on");
+              laneSet("researcher", "done", "Found typical prices for the extras the cheaper bid leaves out.", "Done");
+          } },
+          { t: 4.1, fn: function () {
+              setRound(2);
+              laneSet("critic", "active", "Reading both quotes line by line, on its own…", "Working");
+          } },
+          { t: 6.9, fn: function () {
+              el("chipCritic").classList.add("on");
+              laneSet("critic", "done", "Checked every line of both bids against the work described.", "Done");
+          } },
+          { t: 7.9, fn: function () {
+              lanes.researcher.root.classList.add("active");
+              el("objectionResearcher").classList.add("on");
+          } },
+          { t: 9.1, fn: function () {
+              stamp.classList.add("on");
+              logLine.classList.add("on");
+          } },
+          { t: 10.9, fn: function () {
+              setRound(3);
+              laneSet("synth", "active", "Doing the like-for-like maths and writing one clear answer…", "Working");
+          } },
+          { t: 14.3, fn: function () {
+              el("chipSynth").classList.add("on");
+              laneSet("synth", "done", "Both views weighed. The disagreement stays in the record.", "Done");
+          } },
+          { t: 14.7, fn: function () { capBadge.classList.add("on"); } },
+          { t: 15.3, fn: function () { showTyping(true); } },
+          { t: 16.7, fn: function () {
+              showTyping(false);
+              msgFinal.classList.remove("hidden");
+              repeatCopy.classList.remove("hidden");
+              completeRun();
+          } }
+        ];
+
+        function completeRun() {
+          /* One consistent completion state, and the answer STAYS until Replay. */
+          simPhase = "completed";
+          btnRun.textContent = "Yes, run it";
+          planState.textContent = "Completed · 3 of 3 rounds.";
+          setSimState("Completed · 3 of 3 rounds.");
+          roundCounter.textContent = "Completed · 3 of 3 rounds.";
+          simBar.style.width = "100%";
+        }
+
+        function approveRun() {
+          if (simPhase !== "waiting") return;
+          simPhase = "running";
+          runClock = 0; runIdx = 0;
+          if (reduced) {
+            while (runIdx < runSteps.length) { runSteps[runIdx].fn(); runIdx++; }
+          }
+        }
+
+        function stopRun() {
+          if (simPhase !== "waiting") return;
+          simPhase = "stopped";
+          btnRun.classList.remove("pulse");
+          planCard.classList.add("stopped");
+          planState.textContent = "Stopped. No helpers started.";
+          setSimState("Stopped. No helpers started.");
+        }
+
+        btnRun.addEventListener("click", approveRun);
+        btnNotNow.addEventListener("click", stopRun);
+
+        function resetSim() {
+          clock = 0; stepIdx = 0; runClock = 0; runIdx = 0;
+          simPhase = "intro";
+          msgUser.classList.add("hidden");
+          msgUserText.textContent = "";
+          userCaret.style.display = "";
+          showTyping(false);
+          planCard.classList.add("hidden");
+          planCard.classList.remove("approved", "stopped");
+          planState.textContent = "Waiting for your approval.";
+          setSimState("Demo playing — the plan comes first, then it waits for you.");
+          btnRun.classList.remove("pulse", "done");
+          btnRun.textContent = "Yes, run it";
+          msgFinal.classList.add("hidden");
+          repeatCopy.classList.add("hidden");
+          bts.classList.remove("live");
+          roundCounter.innerHTML = "ROUND – <span class=\"of\">/ 3</span>";
+          capBadge.classList.remove("on");
+          stamp.classList.remove("on");
+          logLine.classList.remove("on");
+          ["chipResearcher", "chipCritic", "chipSynth", "objectionResearcher"].forEach(function (id) { el(id).classList.remove("on"); });
+          laneSet("researcher", null, "", "Waiting");
+          laneSet("critic", null, "", "Waiting");
+          laneSet("synth", null, "", "Waiting");
+          simBar.style.width = "0%";
+        }
+
+        var clock = 0, stepIdx = 0, runClock = 0, runIdx = 0, playing = true, lastTs = null;
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        function frame(ts) {
+          if (lastTs === null) lastTs = ts;
+          var dt = Math.min((ts - lastTs) / 1000, 0.1);
+          lastTs = ts;
+          if (playing && simPhase === "intro") {
+            clock += dt;
+            while (stepIdx < introSteps.length && introSteps[stepIdx].t <= clock) { introSteps[stepIdx].fn(); stepIdx++; }
+            if (clock >= TYPE_START && clock <= TYPE_END) {
+              var n = Math.floor(((clock - TYPE_START) / (TYPE_END - TYPE_START)) * USER_TEXT.length);
+              msgUserText.textContent = USER_TEXT.slice(0, n);
+            } else if (clock > TYPE_END) {
+              msgUserText.textContent = USER_TEXT;
+            }
+            simBar.style.width = Math.min(25, (clock / INTRO_END) * 25) + "%";
+          } else if (playing && simPhase === "running") {
+            runClock += dt;
+            while (runIdx < runSteps.length && runSteps[runIdx].t <= runClock) { runSteps[runIdx].fn(); runIdx++; }
+            if (simPhase === "running") {
+              simBar.style.width = (25 + Math.min(75, (runClock / RUN_LEN) * 75)) + "%";
+            }
+          }
+          /* waiting / stopped / completed: hold still. The answer stays until Replay. */
+          requestAnimationFrame(frame);
+        }
+
+        btnPause.addEventListener("click", function () {
+          playing = !playing;
+          btnPause.textContent = playing ? "Pause" : "Resume";
+        });
+        btnReplay.addEventListener("click", function () {
+          resetSim();
+          playing = true;
+          btnPause.textContent = "Pause";
+        });
+
+        resetSim();
+        if (reduced) {
+          /* No animation — and no fake approval either: show the plan, still, waiting. */
+          while (stepIdx < introSteps.length) { introSteps[stepIdx].fn(); stepIdx++; }
+          msgUserText.textContent = USER_TEXT;
+          userCaret.style.display = "none";
+          simBar.style.width = "25%";
+          playing = false;
+          btnPause.textContent = "Play";
+        }
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
 </html>
