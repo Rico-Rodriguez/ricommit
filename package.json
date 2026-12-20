@@ -1,1 +1,14 @@
-{"description":"Ricommit — one brief in, orchestrated model lanes, one synthesis out. Universal: drives any helper through a pluggable backend interface.","engines":{"node":">=20"},"name":"ricommit","private":true,"scripts":{"start":"node server.js","test":"node --test tests/engine.test.js tests/plan.test.js tests/report.test.js tests/staffing.test.js"},"type":"module","version":"0.1.0"}
+{
+  "description": "Ricommit \u2014 one brief in, orchestrated model lanes, one synthesis out. Universal: drives any helper through a pluggable backend interface.",
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "ricommit",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/engine.test.js tests/plan.test.js tests/report.test.js tests/staffing.test.js tests/receipts.test.js"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

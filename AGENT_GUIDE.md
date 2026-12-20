@@ -159,6 +159,37 @@ verified — the helper stating what it actually received is the
 receipt. If a lane discloses it worked from less than the full
 packet, that disclosure goes in the run record, not in a footnote.
 
+**Delivery receipts — enforced by the engine (Dec 19, 2026).** The
+receipt rule above is no longer just discipline; the engine checks
+it. Every lane in a plan carries a `receipt` — a check token bound
+to that plan, plus the last line of the plan's declared evidence.
+Every packet you write MUST carry the receipt instruction for its
+lane (the exact wording is generated with the plan; it tells the
+helper to open its answer with `RECEIPT <token> | <the last line of
+the evidence, copied exactly>`). `record-lane` verifies the line
+before a lane counts: a missing token or a wrong last line refuses
+the lane, by name, and the answer is not recorded. Two things to
+know cold:
+
+- **A refused lane does not burn the approval.** Nothing was
+  recorded, so the run has not started. Re-deliver the evidence,
+  capture a fresh answer that opens with the receipt, and record
+  again under the same approval.
+- **Never write the receipt line into a captured answer yourself.**
+  The line is proof the HELPER received the evidence; typing it in
+  for them fabricates the proof and defeats the entire mechanism.
+  If a helper cannot or will not produce it, that lane has failed —
+  say so, and let the run stop loudly rather than quietly
+  continuing with fewer answers.
+
+Scope: the receipt covers the plan's DECLARED evidence (its
+attachments, or the brief). Files you add mid-run — lane outputs
+handed to a judge, say — are not in the plan, so they still ride on
+the delivery-check paragraph: name each file's ending line in the
+receiving lane's packet and make the helper confirm them before it
+rules. And an echo proves arrival, not understanding — it is a
+floor, not a guarantee.
+
 ## When a step fails — work the chain, ask at the right moments
 
 A failed step is the start of the work, not the end of it. The
@@ -301,6 +332,19 @@ is packet discipline:
   artifact plus the call.
 - The decision log records attachment names and kinds — never their
   contents.
+
+**Starting from an answer the user already has (Dec 19, 2026).**
+Often the user is not starting from zero — they are holding one
+helper's finished answer and want it checked. That is a first-class
+run, not a workaround: plan `draft-critique-revise` with
+`--existing-draft <file>` and the user's text becomes the draft
+lane. No helper writes the draft, no sign-in is verified for it,
+and the plan says "supplied by you" in plain words. The approval
+binds the draft by hash: `record-lane` accepts only that exact file
+for the draft step, and the critique, revise, and polish lanes then
+run on it as usual, receipts included. Use this whenever the user's
+real words are "check this answer" — do not make a helper re-draft
+what the user already has in hand.
 
 ## Field playbook — running lanes on real surfaces (learned Dec 18, 2026)
 

@@ -275,9 +275,16 @@ test("host-driven lanes: record-lane + collect completes a run the CLI cannot dr
   const planned = JSON.parse((await run("node", ["bin/ricommit.mjs", "plan", "red-team", "--brief", "host driven test", "--demo", "--surfaces", surfaces], { cwd: process.cwd(), env })).stdout);
   const approved = JSON.parse((await run("node", ["bin/ricommit.mjs", "approve", planned.plan.planId, "--consent", "yes"], { cwd: process.cwd(), env })).stdout);
   const laneFile = (name, text) => { const p = join(dir, name); writeFileSync(p, text); return p; };
-  const a = laneFile("a.md", "Risks everywhere.\nCLAIMS:\n- risk | high | it breaks");
-  const b = laneFile("b.md", "Assumptions everywhere.\nCLAIMS:\n- risk | low | it holds");
-  const s = laneFile("s.md", "Fix the risk first.\nCLAIMS:\n- risk | high | fix it");
+  // Delivery receipts (Dec 19, 2026): every lane's answer must open
+  // with its RECEIPT line — the lane's token from the plan plus the
+  // last line of the evidence (here, the brief itself).
+  const receiptLine = (stepId) => {
+    const lane = planned.plan.lanes.find((l) => l.stepId === stepId);
+    return `RECEIPT ${lane.receipt.token} | ${lane.receipt.tail}`;
+  };
+  const a = laneFile("a.md", `${receiptLine("attack-a")}\nRisks everywhere.\nCLAIMS:\n- risk | high | it breaks`);
+  const b = laneFile("b.md", `${receiptLine("attack-b")}\nAssumptions everywhere.\nCLAIMS:\n- risk | low | it holds`);
+  const s = laneFile("s.md", `${receiptLine("synthesis")}\nFix the risk first.\nCLAIMS:\n- risk | high | fix it`);
   const first = JSON.parse((await run("node", ["bin/ricommit.mjs", "record-lane", "--approval", approved.approvalToken, "--step", "attack-a", "--file", a], { cwd: process.cwd(), env })).stdout);
   assert.ok(first.runId);
   assert.deepEqual(first.missingLanes.sort(), ["attack-b", "synthesis"]);

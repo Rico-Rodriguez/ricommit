@@ -18,7 +18,7 @@
 // tracked explicitly per round. Partial failures report synthesis as
 // null — never a raw lane dressed up as the synthesis.
 
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { getRecipe, fillPrompt } from "./recipes.js";
 import { modelFor } from "./models.js";
 import { estimateRun } from "./quota.js";
@@ -26,7 +26,8 @@ import { findDisagreements } from "./disagreement.js";
 import { captureFileFor, captureInstruction } from "./capture.js";
 import { assertBackend } from "./backends/BackendInterface.js";
 import { SimulatedBackend } from "./backends/SimulatedBackend.js";
-import { canonicalizeRunInputs, sliceAttachments, sanitizeLabel, manifestHash } from "./canonical.js";
+import { canonicalizeRunInputs, sliceAttachments, sanitizeLabel, manifestHash, SUPPLIED_DRAFT_STEP } from "./canonical.js";
+import { receiptFor, receiptInstruction, checkReceipt, stripReceipt } from "./receipts.js";
 
 function resolveBackend({ backend }) {
   if (backend) return assertBackend(backend);
@@ -48,7 +49,7 @@ export function truncateToBytes(str, maxBytes) {
   return str.slice(0, lo);
 }
 
-export async function runRecipe({ recipeId, brief, backend = null, requestedRounds = 1, onStep = null, assignments = null, surfaces = null, attachments = [], manifest = null }) {
+export async function runRecipe({ recipeId, brief, backend = null, requestedRounds = 1, onStep = null, assignments = null, surfaces = null, attachments = [], manifest = null, suppliedDraft = null }) {
   const recipe = getRecipe(recipeId);
   if (!recipe) throw new Error(`Unknown recipe: ${recipeId}`);
   if (!brief || !brief.trim()) throw new Error("A brief is required.");
@@ -75,9 +76,20 @@ export async function runRecipe({ recipeId, brief, backend = null, requestedRoun
   const canonical = canonicalizeRunInputs({
     recipe, brief, assignments, surfaces, attachments,
     rounds: requestedRounds, live: manifest ? manifest.live : false,
+    suppliedDraft,
   });
   if (manifest && manifestHash(canonical) !== manifestHash(manifest)) {
     throw new Error("This run's inputs do not match the approved plan's manifest. Re-plan and get a fresh approval for the run as specified.");
+  }
+  const approvedManifestHash = manifest ? manifestHash(canonical) : null;
+  // A supplied draft must be the exact text the approval covered —
+  // the critique may only build on what the user approved supplying.
+  if (canonical.suppliedDraft) {
+    const content = suppliedDraft && suppliedDraft.content ? String(suppliedDraft.content) : "";
+    const hash = createHash("sha256").update(content).digest("hex").slice(0, 16);
+    if (hash !== canonical.suppliedDraft.sha256) {
+      throw new Error("The supplied draft does not match the draft in the approved plan. Re-plan with the draft as given and get a fresh approval.");
+    }
   }
   brief = canonical.brief;
   const briefTruncated = canonical.briefTruncated;
@@ -158,6 +170,27 @@ export async function runRecipe({ recipeId, brief, backend = null, requestedRoun
       if (tokensUsed > tokenCeiling) {
         return partialFailure(`The run exceeded its approved usage ceiling of about ${tokenCeiling.toLocaleString()} tokens and stopped. Completed lanes are preserved.`, currentStepId);
       }
+      // A supplied draft never reaches a backend: the owner's text
+      // IS the lane, recorded as such, at zero usage.
+      if (canonical.suppliedDraft && step.id === SUPPLIED_DRAFT_STEP) {
+        const suppliedResult = {
+          text: String(suppliedDraft.content),
+          tokensUsed: 0,
+          model: "owner-supplied",
+          effort: canonical.assignments[step.id].effort,
+          modelClass: "supplied",
+          stepId: step.id,
+          round,
+          provider: "owner",
+          supplied: true,
+          claims: [],
+        };
+        lanes.push(suppliedResult);
+        outputs[step.id] = suppliedResult.text;
+        lastOutput = suppliedResult.text;
+        if (onStep) onStep(suppliedResult);
+        continue;
+      }
       const { provider, effort } = canonical.assignments[step.id];
       const tier = modelFor(provider, effort);
       const model = tier.model;
@@ -180,6 +213,11 @@ export async function runRecipe({ recipeId, brief, backend = null, requestedRoun
       // its answer to a named file; the host collects files instead of
       // scraping screens (see src/capture.js).
       prompt += captureInstruction(captureFileFor(recipeId, step.id, round));
+      // Delivery receipt (approved runs only — a demo run has no
+      // approval to bind the token to): the helper must open with
+      // the RECEIPT line, and the lane is checked for it below.
+      const receipt = approvedManifestHash && canonical.live ? receiptFor(canonical, approvedManifestHash, step.id) : null;
+      if (receipt) prompt += receiptInstruction(receipt);
       let rawResult;
       try {
         rawResult = await runner.runStep({ provider, model, effort, role: step.role, prompt, brief, step, timeoutMs: laneBudgetSecs * 1000 });
@@ -200,6 +238,14 @@ export async function runRecipe({ recipeId, brief, backend = null, requestedRoun
         const reason = result.text.split("\n")[0].slice("CAPTURE UNAVAILABLE:".length).trim();
         result.captureUnavailable = reason;
         captureIssues.push({ stepId: step.id, round, reason });
+      }
+      if (receipt) {
+        const chk = checkReceipt(result.text || "", receipt);
+        if (!chk.ok) {
+          return partialFailure(`Delivery receipt failed for lane "${step.id}" (round ${round}): ${chk.reason}. The lane does not count — the run stopped instead of continuing on evidence that may never have arrived in full.`, currentStepId);
+        }
+        result.receiptVerified = true;
+        result.text = stripReceipt(result.text || "", receipt.token);
       }
       lanes.push(result);
       outputs[step.id] = result.text;

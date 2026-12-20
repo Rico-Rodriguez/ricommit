@@ -14,6 +14,14 @@
 // is byte-for-byte what can run.
 import { createHash } from "node:crypto";
 import { EFFORTS } from "./models.js";
+import { lastNonEmptyLine } from "./receipts.js";
+
+// The one step a run may take from the owner instead of a helper
+// (Dec 19, 2026): in Draft → Critique → Revise, the owner can supply
+// the draft — "check the answer I'm already looking at" — and only
+// the critique and revise lanes run.
+export const SUPPLIED_DRAFT_RECIPE = "draft-critique-revise";
+export const SUPPLIED_DRAFT_STEP = "draft";
 
 export const PROVIDER_IDS = ["claude", "gemini", "codex"];
 export const BRIEF_MAX_CHARS = 20000;
@@ -136,12 +144,35 @@ function canonicalAttachments(attachments) {
       size: raw ? raw.length : 0,
       sentChars: content ? content.length : 0,
       sha256: content ? createHash("sha256").update(content).digest("hex").slice(0, 16) : null,
+      // The delivery receipt's tail (src/receipts.js): the last line
+      // of the exact slice the helpers will receive, stored so the
+      // receipt can be verified at record time from the plan alone.
+      tailLine: content ? lastNonEmptyLine(content) : null,
       truncated,
     };
   });
 }
 
-export function canonicalizeRunInputs({ recipe, brief, assignments = null, surfaces = null, attachments = [], rounds = 1, live = false }) {
+// A draft the owner supplies instead of having a helper write it.
+// Bound by hash like an attachment: the approval covers THIS draft,
+// and record-lane re-checks the file against the hash before the
+// critique lane may build on it.
+function canonicalSuppliedDraft(recipe, suppliedDraft) {
+  if (suppliedDraft == null) return null;
+  if (!recipe || recipe.id !== SUPPLIED_DRAFT_RECIPE) {
+    throw new Error(`An existing draft can only be supplied to the ${SUPPLIED_DRAFT_RECIPE} workflow — that is the one with a draft step to replace.`);
+  }
+  const content = suppliedDraft.content ? String(suppliedDraft.content) : "";
+  if (!content.trim()) throw new Error("The supplied draft is empty — there is nothing to critique.");
+  return {
+    name: sanitizeLabel(suppliedDraft.name || "existing-draft", 120) || "existing-draft",
+    size: content.length,
+    sha256: createHash("sha256").update(content).digest("hex").slice(0, 16),
+    tailLine: lastNonEmptyLine(content),
+  };
+}
+
+export function canonicalizeRunInputs({ recipe, brief, assignments = null, surfaces = null, attachments = [], rounds = 1, live = false, suppliedDraft = null }) {
   if (!recipe) throw new Error("canonicalizeRunInputs needs a recipe.");
   if (!brief || !String(brief).trim()) throw new Error("A brief is required.");
   const briefTruncated = String(brief).length > BRIEF_MAX_CHARS;
@@ -158,6 +189,7 @@ export function canonicalizeRunInputs({ recipe, brief, assignments = null, surfa
     assignments: canonicalAssignments(recipe, assignments),
     surfaces: canonicalSurfaces(recipe, surfaces),
     attachments: canonicalAttachments(attachments),
+    suppliedDraft: canonicalSuppliedDraft(recipe, suppliedDraft),
   };
 }
 

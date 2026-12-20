@@ -19,10 +19,10 @@
 // authorized nothing and proved it. Host-driven lanes (web chats, app
 // windows) now have a sanctioned path too: record-lane + collect.
 
-import { dirname, join } from "node:path";
+import { dirname, join, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, rmSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { runRecipe } from "../src/engine.js";
 import { RECIPES, getRecipe } from "../src/recipes.js";
 import { SimulatedBackend, selectBackend, normalizeProviders } from "../src/backends/index.js";
@@ -30,7 +30,8 @@ import { DecisionLog } from "../src/decisionLog.js";
 import { buildPlan } from "../src/plan.js";
 import { loadVerifications, recordVerification } from "../src/verify.js";
 import { savePlan, getPlan, issueApproval, consumeApproval, getApproval } from "../src/approval.js";
-import { manifestHash } from "../src/canonical.js";
+import { manifestHash, SUPPLIED_DRAFT_STEP } from "../src/canonical.js";
+import { receiptFor, checkReceipt, stripReceipt } from "../src/receipts.js";
 import { parseClaims } from "../src/claims.js";
 import { findDisagreements } from "../src/disagreement.js";
 import { renderReport } from "../src/report.js";
@@ -62,9 +63,9 @@ function usage() {
     usage: [
       "node bin/ricommit.mjs health [--providers <csv of codex|claude|gemini>]",
       "node bin/ricommit.mjs verify --surface \"<surface label>\" --provider <codex|claude|gemini> --state <connected|not-signed-in|unreachable|blocked> [--note \"...\"]",
-      "node bin/ricommit.mjs plan <recipe-id> --brief \"...\" [--assignments '<json>'] [--surfaces '<json>' | --surfaces-file <path>] [--attachments '<json>'] [--rounds <n>] [--demo]",
+      "node bin/ricommit.mjs plan <recipe-id> --brief \"...\" [--assignments '<json>'] [--surfaces '<json>' | --surfaces-file <path>] [--attachments '<json>'] [--rounds <n>] [--existing-draft <path>] [--demo]",
       "node bin/ricommit.mjs approve <plan-id> --consent \"<what the user said>\" [--accept-mid-run-input]",
-      "node bin/ricommit.mjs run <recipe-id> --brief \"...\" --approval <token> [--assignments '<json>'] [--surfaces '<json>' | --surfaces-file <path>] [--attachments '<json>'] [--rounds <n>] [--progress] [--demo]",
+      "node bin/ricommit.mjs run <recipe-id> --brief \"...\" --approval <token> [--assignments '<json>'] [--surfaces '<json>' | --surfaces-file <path>] [--attachments '<json>'] [--rounds <n>] [--existing-draft <path>] [--progress] [--demo]",
       "node bin/ricommit.mjs record-lane (--approval <token> | --run <run-id>) --step <step-id> --file <path> [--round <n>]",
       "node bin/ricommit.mjs collect --run <run-id>",
       "node bin/ricommit.mjs report [--decision <id>] — render a run's one-page review record (Markdown + HTML) into ricommit-out/; defaults to the latest decision",
@@ -122,7 +123,7 @@ function readJsonFileFlag(name, path) {
 
 function parseRunArgs(args) {
   const { positional, flags } = parseFlags(args, { booleans: ["demo", "progress"] });
-  const known = ["brief", "assignments", "attachments", "rounds", "approval", "surfaces", "surfaces-file", "assignments-file", "demo", "progress"];
+  const known = ["brief", "assignments", "attachments", "rounds", "approval", "surfaces", "surfaces-file", "assignments-file", "demo", "progress", "existing-draft"];
   for (const name of Object.keys(flags)) {
     if (!known.includes(name)) throw new Error(`Unknown option: --${name}`);
   }
@@ -135,7 +136,17 @@ function parseRunArgs(args) {
     progress: Boolean(flags.progress),
     approval: flags.approval ?? null,
     surfaces: null,
+    suppliedDraft: null,
   };
+  if (flags["existing-draft"]) {
+    let content;
+    try {
+      content = readFileSync(flags["existing-draft"], "utf8");
+    } catch (error) {
+      throw new Error(`--existing-draft could not read ${flags["existing-draft"]}: ${error.message}`);
+    }
+    options.suppliedDraft = { name: basename(flags["existing-draft"]), content };
+  }
   if (flags.assignments && flags["assignments-file"]) throw new Error("Pass either --assignments or --assignments-file, not both.");
   if (flags.assignments) options.assignments = parseJsonFlag("assignments", flags.assignments);
   if (flags["assignments-file"]) options.assignments = readJsonFileFlag("assignments-file", flags["assignments-file"]);
@@ -373,6 +384,7 @@ async function plan(args) {
     attachments: options.attachments,
     verifications: loadVerifications(verifyFile()),
     requireVerification: !options.demo,
+    suppliedDraft: options.suppliedDraft,
   });
   if (p.status === "verification_required") {
     print({ ok: false, command: "plan", ...p });
@@ -424,6 +436,7 @@ async function run(args) {
     attachments: options.attachments,
     verifications: loadVerifications(verifyFile()),
     requireVerification: !options.demo,
+    suppliedDraft: options.suppliedDraft,
   });
   if (p.status === "verification_required") {
     print({ ok: false, command: "run", ...p });
@@ -479,6 +492,7 @@ async function run(args) {
     surfaces: options.surfaces,
     attachments: options.attachments,
     manifest: p.canonical,
+    suppliedDraft: options.suppliedDraft,
     onStep: options.progress ? (lane) => {
       // Progress goes to STDERR so stdout stays one JSON object, and to
       // a progress file so a killed host shell does not lose the lanes
@@ -610,6 +624,7 @@ async function recordLane(args) {
   if (!Number.isInteger(round) || round < 1) throw new Error("--round must be a whole number of at least 1.");
   const store = loadHostRuns();
   let runRecord = flags.run ? store[flags.run] : null;
+  let firstLaneApproval = null; // { peek, planRecord } when this call opens the run
   if (!runRecord) {
     if (!flags.approval) throw new Error("The first lane of a host-driven run needs --approval <token>; later lanes use --run <run-id>.");
     const peek = getApproval(approvalsFile(), flags.approval);
@@ -620,43 +635,80 @@ async function recordLane(args) {
     if (planHasMidRun && !peek.acceptMidRunInput) {
       throw new Error("This plan includes a surface that needs the user again mid-run, and the recorded approval did not accept that. Re-approve with --accept-mid-run-input after the user explicitly accepts it.");
     }
-    const consumed = consumeApproval(approvalsFile(), { token: flags.approval, manifestHash: planRecord.manifestHash });
-    if (!consumed.ok) throw new Error(consumed.reason);
-    const runId = randomUUID();
-    runRecord = {
-      runId,
-      planId: peek.planId,
-      manifestHash: planRecord.manifestHash,
-      canonical: planRecord.canonical,
-      consent: consumed.record.consent,
-      lanes: [],
-      createdAt: new Date().toISOString(),
-    };
-    store[runId] = runRecord;
+    firstLaneApproval = { peek, planRecord };
   }
-  const recipe = getRecipe(runRecord.canonical.recipeId);
+  const canonical = runRecord ? runRecord.canonical : firstLaneApproval.planRecord.canonical;
+  const manifestHash = runRecord ? runRecord.manifestHash : firstLaneApproval.planRecord.manifestHash;
+  const recipe = getRecipe(canonical.recipeId);
   const step = recipe.steps.find((s) => s.id === flags.step);
   if (!step) throw new Error(`Unknown step "${flags.step}" — this workflow's steps are: ${recipe.steps.map((s) => s.id).join(", ")}.`);
-  if (runRecord.lanes.some((l) => l.stepId === flags.step && l.round === round)) {
+  if (runRecord && runRecord.lanes.some((l) => l.stepId === flags.step && l.round === round)) {
     throw new Error(`Lane ${flags.step} round ${round} is already recorded for this run. The record is the evidence; a re-run is a new plan and a new approval.`);
   }
-  const raw = readFileSync(flags.file, "utf8");
+  let raw = readFileSync(flags.file, "utf8");
+  const isSuppliedDraft = Boolean(canonical.suppliedDraft) && flags.step === SUPPLIED_DRAFT_STEP;
+  let receiptVerified = false;
+  if (isSuppliedDraft) {
+    // The supplied draft is recorded from the owner's own file, and
+    // it must be byte-for-byte the draft the approval covered —
+    // the critique may only build on what was approved.
+    const hash = createHash("sha256").update(raw).digest("hex").slice(0, 16);
+    if (hash !== canonical.suppliedDraft.sha256) {
+      throw new Error(`The file given for the supplied draft does not match the draft in the approved plan (${canonical.suppliedDraft.name}). Record the exact file the plan was approved with.`);
+    }
+  } else {
+    // Delivery receipt (Dec 19, 2026): the lane's answer must open
+    // with the RECEIPT line from its packet — the plan's check token
+    // plus the last line of the evidence. A lane that cannot prove
+    // the evidence arrived in full does not get recorded; the run
+    // stops here, loudly, instead of quietly continuing short one
+    // answer. Re-deliver the evidence and capture a fresh answer.
+    const receipt = receiptFor(canonical, manifestHash, flags.step);
+    const chk = checkReceipt(raw, receipt);
+    if (!chk.ok) {
+      throw new Error(`Delivery receipt failed for lane ${flags.step} (round ${round}): ${chk.reason}. The lane was NOT recorded. Re-deliver the evidence with the RECEIPT instruction in the packet and capture a fresh answer that opens with it.`);
+    }
+    receiptVerified = true;
+    raw = stripReceipt(raw, receipt.token);
+  }
   const { text, claims } = parseClaims(raw);
-  const assignment = runRecord.canonical.assignments[flags.step];
-  const surface = runRecord.canonical.surfaces[flags.step];
+  const assignment = canonical.assignments[flags.step];
+  const surface = canonical.surfaces[flags.step];
   const lane = {
     stepId: flags.step,
     round,
     role: step.role,
-    provider: assignment.provider,
+    provider: isSuppliedDraft ? "owner" : assignment.provider,
     effort: assignment.effort,
-    surface: surface ? surface.label : null,
+    surface: isSuppliedDraft ? "Supplied by the owner" : (surface ? surface.label : null),
     text,
-    claims,
-    tokensUsed: Math.max(1, Math.ceil(text.length / 4)),
+    // A supplied draft is source material, not an opinion: it
+    // explicitly carries no claims rather than reading as unparsed.
+    claims: isSuppliedDraft ? [] : claims,
+    tokensUsed: isSuppliedDraft ? 0 : Math.max(1, Math.ceil(text.length / 4)),
     simulated: false,
+    ...(isSuppliedDraft ? { supplied: true } : {}),
+    ...(receiptVerified ? { receiptVerified: true } : {}),
     recordedAt: new Date().toISOString(),
   };
+  // The lane is valid. Only NOW does the first lane burn the
+  // approval: a refused lane (bad receipt, wrong draft file) leaves
+  // the approval alive, so the host can re-deliver and retry under
+  // the same yes. The run has not started until a lane records.
+  if (firstLaneApproval) {
+    const consumed = consumeApproval(approvalsFile(), { token: flags.approval, manifestHash });
+    if (!consumed.ok) throw new Error(consumed.reason);
+    runRecord = {
+      runId: randomUUID(),
+      planId: firstLaneApproval.peek.planId,
+      manifestHash,
+      canonical,
+      consent: consumed.record.consent,
+      lanes: [],
+      createdAt: new Date().toISOString(),
+    };
+    store[runRecord.runId] = runRecord;
+  }
   runRecord.lanes.push(lane);
   saveHostRuns(store);
   print({
@@ -664,7 +716,7 @@ async function recordLane(args) {
     command: "record-lane",
     runId: runRecord.runId,
     planId: runRecord.planId,
-    recorded: { stepId: lane.stepId, round: lane.round, provider: lane.provider, surface: lane.surface, claimCount: Array.isArray(claims) ? claims.length : null },
+    recorded: { stepId: lane.stepId, round: lane.round, provider: lane.provider, surface: lane.surface, claimCount: Array.isArray(lane.claims) ? lane.claims.length : null, ...(lane.receiptVerified ? { receiptVerified: true } : {}), ...(lane.supplied ? { supplied: true } : {}) },
     recordedLanes: runRecord.lanes.map((l) => `${l.stepId} (round ${l.round})`),
     missingLanes: recipe.steps.filter((s) => !runRecord.lanes.some((l) => l.stepId === s.id && l.round === round)).map((s) => s.id),
   });

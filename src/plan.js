@@ -14,7 +14,8 @@ import { modelFor } from "./models.js";
 import { estimateRun } from "./quota.js";
 import { captureFileFor } from "./capture.js";
 import { freshConnected } from "./verify.js";
-import { canonicalizeRunInputs, planIdFor, manifestHash } from "./canonical.js";
+import { canonicalizeRunInputs, planIdFor, manifestHash, SUPPLIED_DRAFT_STEP } from "./canonical.js";
+import { receiptFor } from "./receipts.js";
 
 const PROVIDER_NAMES = { codex: "Codex", claude: "Claude", gemini: "Gemini" };
 
@@ -26,24 +27,29 @@ export function doorFor(provider, { live } = {}) {
   return `the ${name} program on this computer`;
 }
 
-export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, live = false, backendLabel = null, surfaces = null, attachments = [], verifications = null, requireVerification = true } = {}) {
+export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, live = false, backendLabel = null, surfaces = null, attachments = [], verifications = null, requireVerification = true, suppliedDraft = null } = {}) {
   const recipe = getRecipe(recipeId);
   if (!recipe) throw new Error(`Unknown recipe: ${recipeId}`);
   // Throws on unknown steps, unknown providers, invalid effort,
   // out-of-range rounds — a plan that cannot be built exactly as
   // specified does not exist, instead of a plan that quietly means
   // something else at run time.
-  const canonical = canonicalizeRunInputs({ recipe, brief, assignments, surfaces, attachments, rounds, live });
+  const canonical = canonicalizeRunInputs({ recipe, brief, assignments, surfaces, attachments, rounds, live, suppliedDraft });
+  const suppliedStep = canonical.suppliedDraft ? SUPPLIED_DRAFT_STEP : null;
   const lanes = recipe.steps.map((step) => {
     const { provider, effort } = canonical.assignments[step.id];
     const surface = canonical.surfaces[step.id] || null;
+    const supplied = step.id === suppliedStep;
     return {
       stepId: step.id,
       duty: step.role,
-      provider,
+      // A supplied draft has no helper: the owner is the source, and
+      // the plan says so instead of naming a lane that never runs.
+      supplied,
+      provider: supplied ? "owner" : provider,
       effort,
-      modelClass: modelFor(provider, effort).class,
-      door: surface ? surface.label : doorFor(provider, { live }),
+      modelClass: supplied ? "supplied" : modelFor(provider, effort).class,
+      door: supplied ? "supplied by you — no helper runs" : (surface ? surface.label : doorFor(provider, { live })),
       // Capture-by-design: where this lane's answer lands as a file.
       // Part of the plan, so the user approves the collection route too.
       capture: captureFileFor(recipe.id, step.id),
@@ -65,6 +71,7 @@ export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, liv
   if (requireVerification) {
     const missing = [];
     for (const l of lanes) {
+      if (l.supplied) continue; // the owner needs no sign-in check
       if (!freshConnected(verifications, l.door, l.provider)) {
         missing.push({ stepId: l.stepId, duty: l.duty, surface: l.door });
       }
@@ -85,14 +92,19 @@ export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, liv
     }
   }
   const estimate = estimateRun(recipe, canonical.brief, { assignments: canonical.assignments, attachments });
+  // A supplied draft spends no helper usage: take its step back out
+  // of the estimate so the user approves real numbers.
+  const suppliedSaving = canonical.suppliedDraft
+    ? (estimate.steps.find((s) => s.stepId === SUPPLIED_DRAFT_STEP)?.estTokens || 0)
+    : 0;
   const plan = {
     recipeId: recipe.id,
     recipeName: recipe.name,
     rounds,
     roundCap: recipe.roundCap,
     lanes,
-    estimatedTokens: estimate.perRoundTokens * rounds,
-    maxTokens: estimate.maxTokens,
+    estimatedTokens: (estimate.perRoundTokens - suppliedSaving) * rounds,
+    maxTokens: estimate.maxTokens - suppliedSaving * recipe.roundCap,
     live,
     backendLabel,
     requiresApproval: true,
@@ -105,6 +117,14 @@ export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, liv
     canonical,
   };
   plan.planId = planIdFor(canonical);
+  // Delivery receipts (src/receipts.js): every helper lane carries
+  // the check token it must echo, bound to this plan's manifest. The
+  // host puts the token in the lane's packet; record-lane refuses a
+  // lane whose answer does not open with the receipt. A supplied
+  // draft needs no receipt — the owner is its source.
+  for (const l of plan.lanes) {
+    if (!l.supplied) l.receipt = receiptFor(canonical, plan.manifestHash, l.stepId);
+  }
   const mins = (s) => (s < 90 ? `${s} second${s === 1 ? "" : "s"}` : `${Math.round(s / 60)} minute${Math.round(s / 60) === 1 ? "" : "s"}`);
   const budgets = [...new Set(lanes.map((l) => l.budgetSecs))];
   const budgetLine = budgets.length === 1
@@ -113,7 +133,12 @@ export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, liv
   // Plain-language lines for the host agent to read to the user verbatim.
   plan.lines = [
     `Job: ${recipe.name} — at most ${recipe.roundCap} round${recipe.roundCap === 1 ? "" : "s"}, running ${rounds}.`,
-    ...lanes.map((l) => `${l.duty}: ${PROVIDER_NAMES[l.provider] || l.provider} (${l.modelClass} class, ${l.effort} effort), running in ${l.door}. Its answer is saved to ${l.capture}.${l.fallback ? ` If that route fails, the approved fallback is: ${l.fallback}.` : ""}`),
+    ...lanes.map((l) => l.supplied
+      ? `${l.duty}: supplied by you (${canonical.suppliedDraft.name}, ${canonical.suppliedDraft.size.toLocaleString()} characters) — no helper writes it. The other lanes work on it exactly as you gave it.`
+      : `${l.duty}: ${PROVIDER_NAMES[l.provider] || l.provider} (${l.modelClass} class, ${l.effort} effort), running in ${l.door}. Its answer is saved to ${l.capture}.${l.fallback ? ` If that route fails, the approved fallback is: ${l.fallback}.` : ""}`),
+    ...(live && plan.lanes.some((l) => !l.supplied)
+      ? [`Delivery receipts: each helper must open its answer by echoing a check token and the last line of the evidence. A lane whose echo is missing or wrong does not count — the run stops and names it instead of quietly continuing with fewer answers.`]
+      : []),
     ...(canonical.attachments.length
       ? [`Attachments the helpers will see: ${canonical.attachments.map((a) => `${a.name} (${a.kind}${a.sentChars ? `, ${a.sentChars.toLocaleString()} characters` : ""}${a.truncated ? ", truncated to fit" : ""})`).join("; ")}.`]
       : []),
@@ -121,7 +146,7 @@ export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, liv
       ? [`Warning: ${lanes.filter((l) => l.midRunInput || l.fallbackMidRunInput).map((l) => l.duty).join(", ")} will need you again mid-run (a tap, a code, or an approval on that surface). Runs are meant to need you once — for this plan's approval. Only say yes if you accept being pulled back in.`]
       : []),
     budgetLine,
-    `Estimated usage: about ${(estimate.perRoundTokens * rounds).toLocaleString()} tokens for ${rounds} round${rounds === 1 ? "" : "s"} (at most ${estimate.maxTokens.toLocaleString()} if every allowed round runs). Nothing runs until you say yes.`,
+    `Estimated usage: about ${plan.estimatedTokens.toLocaleString()} tokens for ${rounds} round${rounds === 1 ? "" : "s"} (at most ${plan.maxTokens.toLocaleString()} if every allowed round runs). Nothing runs until you say yes.`,
   ];
   return plan;
 }
