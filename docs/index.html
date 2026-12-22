@@ -348,6 +348,12 @@ nav .button{min-height:2.85rem;padding:.68rem 1.34rem;font-size:.975rem}
 .link{position:relative}
 .short{display:none}
 .link:after{content:"";height:1.5px;position:absolute;inset:auto 0 calc(50% - .82em);background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .28s var(--ease)}
+/* Scrollspy (Open UI pass, Dec 21, 2026): the hover underline becomes
+   the resting state for the section currently in view — one indicator,
+   anchored to the link, that answers "where am I" without adding a
+   second nav treatment. The Get Started button takes a ring instead. */
+.link.current:after{transform:scaleX(1)}
+nav .button.current{outline:2px solid var(--ink);outline-offset:3px}
 .button:active,.watch:active{transform:scale(.96)}
 @media(hover:hover){
   .link:hover:after,.watch:hover .link:after{transform:scaleX(1)}
@@ -537,8 +543,16 @@ footer{padding-block:2.45rem max(2.45rem,env(safe-area-inset-bottom))}
 footer .link{font-size:.96rem;font-weight:700;letter-spacing:-.02em}
 footer .logo{font-size:1.55rem}
 footer .logo svg{width:1.85rem}
-dialog{position:fixed;margin:auto;max-width:min(40rem,100% - 2rem);max-height:85vh;max-height:85dvh;border:1.5px solid var(--ink);border-radius:1.15rem;color:inherit;background:var(--cream);padding:clamp(1.25rem,4vw,2.4rem);overscroll-behavior:contain}
-dialog::backdrop{background:#17161180}
+dialog{position:fixed;margin:auto;max-width:min(40rem,100% - 2rem);max-height:85vh;max-height:85dvh;border:1.5px solid var(--ink);border-radius:1.15rem;color:inherit;background:var(--cream);padding:clamp(1.25rem,4vw,2.4rem);overscroll-behavior:contain;transition:opacity .18s var(--ease),transform .18s var(--ease)}
+/* The record sheet leaves the way it arrived (Open UI pass,
+   Dec 21, 2026): backdrop fades in on open and out on close, and the
+   panel settles down a few pixels as it dismisses instead of cutting.
+   Under reduced motion the global rule kills these transitions and
+   the script closes instantly, so nothing here is load-bearing. */
+dialog.closing{opacity:0;transform:translateY(8px) scale(.98)}
+dialog::backdrop{background:#17161180;opacity:1;transition:opacity .25s var(--ease)}
+dialog.closing::backdrop{opacity:0}
+@starting-style{dialog[open]::backdrop{opacity:0}}
 body:has(dialog[open]){overflow:hidden}
 dialog form{float:right;position:sticky;top:0}
 dialog .close{display:grid;place-items:center;height:2.75rem;width:2.75rem;color:var(--cream);background:var(--ink);border-radius:100%}
@@ -1445,11 +1459,51 @@ dialog p{margin-top:.55rem;font-size:1.04rem;letter-spacing:-.014em}
     record.showModal();
     record.scrollTop = 0;
   });
+  // Animated dismissal (Open UI pass, Dec 21, 2026 — the Linear
+  // picker checks: keep focus inside while presented, restore it to
+  // the opener on dismissal, remove overshoot for reduced motion).
+  // Every close path routes through closeRecord so the panel and
+  // backdrop settle out together; native close() keeps focus return.
+  function closeRecord() {
+    if (!record.open) return;
+    if (motion.matches) { record.close(); return; }
+    record.classList.add('closing');
+    setTimeout(() => { record.close(); record.classList.remove('closing'); }, 190);
+  }
+  record.querySelector('form').addEventListener('submit', e => { e.preventDefault(); closeRecord(); });
+  record.addEventListener('cancel', e => { e.preventDefault(); closeRecord(); });
   record.addEventListener('click', e => {
     if (e.target !== record) return;
     const r = record.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) record.close();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeRecord();
   });
+
+  // Scrollspy (Open UI pass, Dec 21, 2026): whichever section crosses
+  // the viewport's middle band lends its nav link the underline as a
+  // resting state, plus aria-current for assistive tech.
+  const spyLinks = [...document.querySelectorAll('nav a[href^="#"]')];
+  if ('IntersectionObserver' in window && spyLinks.length) {
+    const spyById = new Map(spyLinks.map(a => [a.getAttribute('href').slice(1), a]));
+    const spy = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        spyLinks.forEach(a => { a.classList.remove('current'); a.removeAttribute('aria-current'); });
+        const link = spyById.get(en.target.id);
+        if (link) { link.classList.add('current'); link.setAttribute('aria-current', 'true'); }
+      });
+    }, { rootMargin: '-38% 0px -55% 0px' });
+    [...spyById.keys(), 'intro'].forEach(id => { const s = document.getElementById(id); if (s) spy.observe(s); });
+  }
+
+  // One open answer at a time (Open UI pass, Dec 21, 2026 — the Amie
+  // list-accordion behavior): opening a question settles the others
+  // closed through the same grid-rows transition, instead of leaving
+  // a staircase of open answers pushing the page around.
+  const faqItems = [...document.querySelectorAll('.questions details')];
+  faqItems.forEach(item => item.addEventListener('toggle', () => {
+    if (!item.open) return;
+    faqItems.forEach(other => { if (other !== item && other.open) other.open = false; });
+  }));
 
   showPlan(false);
   if ('IntersectionObserver' in window && !still()) {
