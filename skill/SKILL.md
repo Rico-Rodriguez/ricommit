@@ -147,7 +147,7 @@ agent) is part of the approved plan. Declare non-default surfaces when
 you build the plan:
 
 ```bash
-node bin/ricommit.mjs plan <recipe-id> --brief "..." --surfaces '{"attack-a":"web chat — Gemini in the user's browser"}'
+node bin/ricommit.mjs plan <recipe-id> --brief "..." --surfaces '{"attack-a":"web chat — Gemini in your browser"}'
 ```
 
 An approval covers exactly that plan — those helpers, on those surfaces,

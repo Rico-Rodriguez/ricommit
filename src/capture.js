@@ -9,12 +9,17 @@
 // files. A lane whose surface cannot write the file must say so in its
 // first line, so the failure is visible before the run, not after it.
 
-export function captureFileFor(recipeId, stepId, round = 1) {
+export function captureFileFor(recipeId, stepId, round = 1, scope = null) {
   // Round 2+ gets its own file (self-audit fix, round 4): rounds and
   // runs used to overwrite the same path, so a later round silently
-  // destroyed the earlier round's captured answer. Round 1 keeps the
-  // original name — it is the name plans have always shown the user.
-  return round > 1 ? `ricommit-out/${recipeId}-${stepId}-r${round}.md` : `ricommit-out/${recipeId}-${stepId}.md`;
+  // destroyed the earlier round's captured answer.
+  // The scope is the plan's short id (Astra audit fix, Dec 21, 2026):
+  // two DIFFERENT jobs on the same workflow used to share one capture
+  // filename, so the second job overwrote the first job's captured
+  // answers. Same plan re-run = same scope, deliberately: a re-run
+  // supersedes its own earlier captures, never another job's.
+  const s = scope ? `-${scope}` : "";
+  return round > 1 ? `ricommit-out/${recipeId}-${stepId}${s}-r${round}.md` : `ricommit-out/${recipeId}-${stepId}${s}.md`;
 }
 
 export function captureInstruction(file) {

@@ -323,7 +323,7 @@ test("every lane prompt carries the capture instruction with its named file", as
   assert.ok(seen.length >= 2);
   for (const [stepId, prompt] of seen) {
     assert.match(prompt, /CAPTURE \(required\)/);
-    assert.ok(prompt.includes(`ricommit-out/second-opinion-${stepId}.md`), `prompt for ${stepId} names its capture file`);
+    assert.match(prompt, new RegExp(`ricommit-out/second-opinion-${stepId}-[0-9a-f]{8}\\.md`), `prompt for ${stepId} names its plan-scoped capture file`);
   }
 });
 

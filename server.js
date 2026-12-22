@@ -65,9 +65,13 @@ const server = createServer(async (req, res) => {
     if (url.pathname === "/api/run" && req.method === "POST") {
       if (activeRuns >= 2) return json(res, 429, { error: "Two runs are already in progress. Wait for one to finish." });
       activeRuns++;
+      // Everything after the increment lives inside the try/finally
+      // (Astra audit fix, Dec 21, 2026): a malformed body or a backend
+      // selection failure used to leak the slot, and after two such
+      // failures the server claimed two runs were in progress forever.
+      try {
       const { recipeId, brief, rounds, assignments, attachments } = await bodyJson(req);
       const { backend, live } = await selectBackend();
-      try {
       const result = await runRecipe({
         recipeId, brief, backend, assignments: assignments || null, attachments: attachments || [],
         requestedRounds: Math.max(1, Math.min(5, Number(rounds) || 1)),
@@ -108,4 +112,8 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`Ricommit running at http://localhost:${PORT}`));
+// Loopback only (Astra audit fix, Dec 21, 2026): the decision history
+// and setup state this server exposes are the owner's, and the token
+// guard covers writes only — binding every interface put read access
+// on the whole local network.
+server.listen(PORT, "127.0.0.1", () => console.log(`Ricommit running at http://localhost:${PORT}`));

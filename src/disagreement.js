@@ -63,11 +63,15 @@ export function findDisagreements(laneResults) {
       if (stances.size > 1) {
         disagreements.push({ topic, round, positions: entries, providers });
       } else if (providers.length >= 2) {
-        agreements.push({ topic, round, stance: entries[0].stance, providers });
+        // Agreements carry their positions too (Astra audit fix,
+        // Dec 21, 2026): the report renderer reads a.positions, and
+        // without them "Where they agreed" rendered as a topic
+        // followed by nothing.
+        agreements.push({ topic, round, stance: entries[0].stance, positions: entries, providers });
       } else {
         // Same stance, but every position came from ONE provider
         // staffed on multiple steps: an echo, not a consensus.
-        sameProviderEchoes.push({ topic, round, stance: entries[0].stance, providers });
+        sameProviderEchoes.push({ topic, round, stance: entries[0].stance, positions: entries, providers });
       }
     }
   }

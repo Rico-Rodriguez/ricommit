@@ -68,17 +68,24 @@ export function saveStaffing(file, sheet) {
 export function applyStaffing({ assignments, surfaces }, sheet, stepIds = null) {
   if (!sheet) return { assignments, surfaces };
   const inScope = (stepId) => !stepIds || stepIds.includes(stepId);
-  const merge = (explicit, fromSheet) => {
+  // String shorthand is valid input ({"primary":"codex"} — see
+  // canonical.js), but spreading a string into an object spreads its
+  // CHARACTERS (Astra audit fix, Dec 21, 2026): with a sheet present,
+  // a string override was mangled and the saved provider silently
+  // survived. Normalize shorthand to objects before merging.
+  const asAssignment = (v) => (typeof v === "string" ? { provider: v } : v);
+  const asSurface = (v) => (typeof v === "string" ? { label: v } : v);
+  const merge = (explicit, fromSheet, normalize) => {
     if (!fromSheet || !Object.keys(fromSheet).length) return explicit;
     const out = {};
-    for (const [stepId, value] of Object.entries(fromSheet)) if (inScope(stepId)) out[stepId] = { ...value };
+    for (const [stepId, value] of Object.entries(fromSheet)) if (inScope(stepId)) out[stepId] = { ...normalize(value) };
     for (const [stepId, value] of Object.entries(explicit || {})) {
-      out[stepId] = { ...(out[stepId] || {}), ...value };
+      out[stepId] = { ...(out[stepId] || {}), ...normalize(value) };
     }
     return Object.keys(out).length ? out : explicit;
   };
   return {
-    assignments: merge(assignments, sheet.assignments),
-    surfaces: merge(surfaces, sheet.surfaces),
+    assignments: merge(assignments, sheet.assignments, asAssignment),
+    surfaces: merge(surfaces, sheet.surfaces, asSurface),
   };
 }

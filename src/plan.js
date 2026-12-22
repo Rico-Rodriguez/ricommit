@@ -36,6 +36,9 @@ export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, liv
   // something else at run time.
   const canonical = canonicalizeRunInputs({ recipe, brief, assignments, surfaces, attachments, rounds, live, suppliedDraft });
   const suppliedStep = canonical.suppliedDraft ? SUPPLIED_DRAFT_STEP : null;
+  // Capture files are scoped to this plan (see src/capture.js); the
+  // engine derives the same scope from the same canonical form.
+  const captureScope = planIdFor(canonical).slice(0, 8);
   const lanes = recipe.steps.map((step) => {
     const { provider, effort } = canonical.assignments[step.id];
     const surface = canonical.surfaces[step.id] || null;
@@ -52,7 +55,7 @@ export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, liv
       door: supplied ? "supplied by you — no helper runs" : (surface ? surface.label : doorFor(provider, { live })),
       // Capture-by-design: where this lane's answer lands as a file.
       // Part of the plan, so the user approves the collection route too.
-      capture: captureFileFor(recipe.id, step.id),
+      capture: captureFileFor(recipe.id, step.id, 1, captureScope),
       midRunInput: surface ? surface.midRunInput : false,
       fallback: surface && surface.fallback ? surface.fallback.label : null,
       fallbackMidRunInput: surface && surface.fallback ? surface.fallback.midRunInput : false,
@@ -130,9 +133,21 @@ export function buildPlan({ recipeId, brief, assignments = null, rounds = 1, liv
   const budgetLine = budgets.length === 1
     ? `Time budget: each helper gets up to ${mins(budgets[0])}; if the whole job runs past about ${mins(plan.runBudgetSecs)}, it stops and reports what it has. It never waits silently.`
     : `Time budget: ${lanes.map((l) => `${l.duty} gets up to ${mins(l.budgetSecs)}`).join("; ")}; if the whole job runs past about ${mins(plan.runBudgetSecs)}, it stops and reports what it has. It never waits silently.`;
+  // The brief itself is part of what the user approves (Astra audit
+  // fix, Dec 21, 2026): the lines used to describe the team and the
+  // estimate but never the actual question, so a user could approve a
+  // job their agent had misunderstood — and a brief silently cut at
+  // the 20,000-character limit was invisible at approval time.
+  const briefPreview = canonical.brief.length <= 400
+    ? canonical.brief
+    : `${canonical.brief.slice(0, 400)}… (${canonical.brief.length.toLocaleString()} characters in total)`;
   // Plain-language lines for the host agent to read to the user verbatim.
   plan.lines = [
     `Job: ${recipe.name} — at most ${recipe.roundCap} round${recipe.roundCap === 1 ? "" : "s"}, running ${rounds}.`,
+    `Your question: ${briefPreview}`,
+    ...(canonical.briefTruncated
+      ? [`Warning: your brief was longer than the 20,000-character limit, so this plan covers only the first 20,000 characters — the ending was cut before any helper sees it. Shorten the brief or split the job if the ending matters.`]
+      : []),
     ...lanes.map((l) => l.supplied
       ? `${l.duty}: supplied by you (${canonical.suppliedDraft.name}, ${canonical.suppliedDraft.size.toLocaleString()} characters) — no helper writes it. The other lanes work on it exactly as you gave it.`
       : `${l.duty}: ${PROVIDER_NAMES[l.provider] || l.provider} (${l.modelClass} class, ${l.effort} effort), running in ${l.door}. Its answer is saved to ${l.capture}.${l.fallback ? ` If that route fails, the approved fallback is: ${l.fallback}.` : ""}`),

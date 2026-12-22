@@ -127,7 +127,8 @@ test("CLI gate: no approval token, no run; approve issues a single-use token; re
 test("every lane carries its capture file, named in the plan lines", () => {
   const p = buildPlan({ recipeId: "red-team", brief: "x", live: true, verifications: verifiedDoors(true) });
   for (const lane of p.lanes) {
-    assert.equal(lane.capture, `ricommit-out/red-team-${lane.stepId}.md`);
+    // Capture files are scoped to the plan id (Astra fix, Dec 21, 2026).
+    assert.equal(lane.capture, `ricommit-out/red-team-${lane.stepId}-${p.planId.slice(0, 8)}.md`);
     assert.ok(p.lines.some((l) => l.includes(lane.capture)), `plan lines name ${lane.capture}`);
   }
   assert.equal(p.hasMidRunInput, false);

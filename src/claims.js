@@ -21,7 +21,11 @@ const MAX_TOPIC_CHARS = 120;
 const MAX_STANCE_CHARS = 80;
 
 export function parseClaims(raw) {
-  const text = String(raw || "");
+  // Line endings are normalized first (Astra audit fix, Dec 21, 2026):
+  // a capture file written on Windows carries \r\n, and the retained
+  // \r made the terminal-block header unrecognizable — the lane read
+  // as unparsed even though its claims block was well-formed.
+  const text = String(raw || "").replace(/\r\n?/g, "\n");
   const lines = text.split("\n");
   // Find the LAST line that opens a claims block. Only that candidate
   // can be the lane's real block; earlier ones are quoted content.

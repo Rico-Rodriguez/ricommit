@@ -26,7 +26,7 @@ import { findDisagreements } from "./disagreement.js";
 import { captureFileFor, captureInstruction } from "./capture.js";
 import { assertBackend } from "./backends/BackendInterface.js";
 import { SimulatedBackend } from "./backends/SimulatedBackend.js";
-import { canonicalizeRunInputs, sliceAttachments, sanitizeLabel, manifestHash, SUPPLIED_DRAFT_STEP } from "./canonical.js";
+import { canonicalizeRunInputs, sliceAttachments, sanitizeLabel, manifestHash, planIdFor, SUPPLIED_DRAFT_STEP } from "./canonical.js";
 import { receiptFor, receiptInstruction, checkReceipt, stripReceipt } from "./receipts.js";
 
 function resolveBackend({ backend }) {
@@ -212,7 +212,7 @@ export async function runRecipe({ recipeId, brief, backend = null, requestedRoun
       // never cut. Every lane, on every door, is told up front to write
       // its answer to a named file; the host collects files instead of
       // scraping screens (see src/capture.js).
-      prompt += captureInstruction(captureFileFor(recipeId, step.id, round));
+      prompt += captureInstruction(captureFileFor(recipeId, step.id, round, planIdFor(canonical).slice(0, 8)));
       // Delivery receipt (approved runs only — a demo run has no
       // approval to bind the token to): the helper must open with
       // the RECEIPT line, and the lane is checked for it below.

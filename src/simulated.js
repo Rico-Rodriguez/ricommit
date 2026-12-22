@@ -44,7 +44,30 @@ export function simulatedLaneRun({ provider, role, prompt, brief, step }) {
   const angle = briefAngle(brief);
   let text;
   if (step?.synthesis) {
-    text = `Synthesis for "${angle}": The helpers agree on phasing the timeline with checkpoints and keeping early spend near zero. They disagree on approach (start small vs. one bold version) and on the biggest risk. Recommendation: start with the smallest useful version, set one checkpoint date, and treat speed as the thing to watch — you get Claude's safety without Gemini's feared stall.`;
+    // Generated from the personas' actual claims (Astra audit fix,
+    // Dec 21, 2026): the old fixed text asserted agreement on phasing
+    // and near-zero spend that the Gemini persona in this same file
+    // contradicts, and named Claude and Gemini whatever the staffing.
+    const byTopic = new Map();
+    for (const p of Object.values(PERSONAS)) {
+      for (const c of p.claims) {
+        if (!byTopic.has(c.topic)) byTopic.set(c.topic, []);
+        byTopic.get(c.topic).push({ name: p.name, stance: c.stance });
+      }
+    }
+    const agreed = [];
+    const split = [];
+    for (const [topic, positions] of byTopic) {
+      const byStance = new Map();
+      for (const pos of positions) {
+        if (!byStance.has(pos.stance)) byStance.set(pos.stance, []);
+        byStance.get(pos.stance).push(pos.name);
+      }
+      const majority = [...byStance.entries()].find(([, names]) => names.length >= 2);
+      if (majority) agreed.push(`${majority[1].join(" and ")} agree on ${topic.toLowerCase()}: ${majority[0].toLowerCase()}`);
+      else split.push(topic.toLowerCase());
+    }
+    text = `Synthesis for "${angle}":${agreed.length ? ` Where they land together — ${agreed.join("; ")}.` : ""}${split.length ? ` They split on ${split.join(", ")}.` : ""} Recommendation: start with the smallest useful version, set one checkpoint date, and treat speed as the thing to watch.`;
   } else if (step?.critique) {
     text = `Critique of the draft for "${angle}": The draft is clear but optimistic. It understates the timeline risk, spends its strongest point too late, and never says what happens if the first attempt fails. Tighten the opening, add a fallback, and cut anything that does not support the main recommendation.`;
   } else {

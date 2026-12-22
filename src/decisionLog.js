@@ -18,8 +18,12 @@ export class DecisionLog {
     this.file = file;
     this.entries = null;
   }
-  async _load() {
-    if (this.entries) return;
+  async _load(force = false) {
+    // Writers reload before mutating (Astra audit fix, Dec 21, 2026):
+    // a long-lived instance — the web server holds one forever — used
+    // to write its stale in-memory array back over entries the CLI
+    // had added meanwhile, silently erasing them.
+    if (this.entries && !force) return;
     let raw;
     try {
       raw = await readFile(this.file, "utf8");
@@ -43,8 +47,8 @@ export class DecisionLog {
     await this._load();
     return [...this.entries].reverse();
   }
-  async add({ brief, recipeName, recommendations, synthesis, disagreements, agreements = null, finalCall = "", outcome = "", plan = null, attachments = null, consent = null, executedLanes = null, status = null }) {
-    await this._load();
+  async add({ brief, recipeName, recommendations, synthesis, disagreements, agreements = null, finalCall = "", outcome = "", plan = null, attachments = null, consent = null, executedLanes = null, status = null, unparsedLanes = null }) {
+    await this._load(true);
     const entry = {
       id: randomUUID(),
       date: new Date().toISOString(),
@@ -61,17 +65,26 @@ export class DecisionLog {
       outcome,
       // Round-4: the evidence the audit found missing.
       ...(status ? { status } : {}),
-      ...(plan ? { planId: plan.planId || null, manifestHash: plan.manifestHash || null, approvedLanes: plan.lanes || null } : {}),
+      // The log stores attachment METADATA, never content (Astra audit
+      // fix, Dec 21, 2026): plan lanes carry the receipt's evidence
+      // tail — a verbatim line of the user's brief or attachment — and
+      // canonical attachments carry tailLine. Both are stripped here,
+      // at the one door every entry passes through; the receipt token
+      // stays, the evidence text does not.
+      ...(plan ? { planId: plan.planId || null, manifestHash: plan.manifestHash || null, approvedLanes: (plan.lanes || []).map((l) => (l && l.receipt ? { ...l, receipt: { token: l.receipt.token, sourceName: l.receipt.sourceName } } : l)) } : {}),
       ...(executedLanes ? { executedLanes } : {}),
-      ...(attachments ? { attachments } : {}),
+      ...(attachments ? { attachments: attachments.map((a) => { if (!a) return a; const { tailLine, ...rest } = a; return rest; }) } : {}),
       ...(consent ? { consent } : {}),
+      // Persisted so a re-rendered report keeps the coverage warning
+      // the first render showed (Astra audit fix, Dec 21, 2026).
+      ...(unparsedLanes ? { unparsedLanes } : {}),
     };
     this.entries.push(entry);
     await this._save();
     return entry;
   }
   async update(id, { finalCall, outcome }) {
-    await this._load();
+    await this._load(true);
     const e = this.entries.find((x) => x.id === id);
     if (!e) return null;
     if (finalCall !== undefined) e.finalCall = finalCall;

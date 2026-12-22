@@ -7,7 +7,9 @@ const run = promisify(execFile);
 
 async function which(cmd) {
   try {
-    const { stdout } = await run(process.platform === "win32" ? "where" : "which", [cmd]);
+    // Bounded (Astra audit fix, Dec 21, 2026): execFile's default
+    // timeout is none, so a wedged resolver could hang setup forever.
+    const { stdout } = await run(process.platform === "win32" ? "where" : "which", [cmd], { timeout: 10000 });
     return stdout.trim().split("\n")[0].trim() || null;
   } catch {
     return null;
