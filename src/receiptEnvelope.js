@@ -46,7 +46,7 @@ function firstParagraph(md) {
   return text.replace(/^#{1,4}\s+/, "").replace(/\*\*/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
 }
 
-// The share-level filter. Render-time only — the log entry is never
+// The share-level filter. Render-time only, the log entry is never
 // modified. `full` returns the entry as stored; `summary` keeps the
 // decision and its shape but withholds positions and brief detail;
 // `minimal` keeps only proof that a decision happened and what it was.
@@ -80,12 +80,12 @@ export function filterByShare(entry, share) {
 }
 
 const WITHHELD = {
-  summary: "Share level: summary — helper positions, stance detail, and the brief beyond its first line are withheld.",
-  minimal: "Share level: minimal — everything except the decision, its outcome, and the disagreement count is withheld.",
+  summary: "Share level: summary, helper positions, stance detail, and the brief beyond its first line are withheld.",
+  minimal: "Share level: minimal, everything except the decision, its outcome, and the disagreement count is withheld.",
 };
 
 // entry: the stored decision-log entry. opts: {share, chainedFrom:
-// {id, finalCall} | null}. Returns {envelope, payload} — the receipt
+// {id, finalCall} | null}. Returns {envelope, payload}, the receipt
 // object that receipt.json carries verbatim.
 export function buildReceipt(entry, { share = "summary", chainedFrom = null } = {}) {
   const payload = filterByShare(entry, share);
@@ -109,11 +109,11 @@ function fmtDate(iso) {
 function gapsFor(payload, share) {
   const gaps = [];
   if (share === "full") {
-    if (!payload.consent) gaps.push("No recorded consent for this run — the approval words are not in the log.");
+    if (!payload.consent) gaps.push("No recorded consent for this run, the approval words are not in the log.");
     if (payload.status && payload.status !== "completed") gaps.push(`Run status: ${payload.status} (not completed).`);
     if ((payload.unparsedLanes || []).length) gaps.push(`Claims could not be parsed from ${payload.unparsedLanes.length} lane(s), so agreement detection may be incomplete.`);
   } else if (share === "summary") {
-    if (!payload.consent) gaps.push("No recorded consent for this run — the approval words are not in the log.");
+    if (!payload.consent) gaps.push("No recorded consent for this run, the approval words are not in the log.");
     if (payload.status && payload.status !== "completed") gaps.push(`Run status: ${payload.status} (not completed).`);
     if (payload.unparsedCount) gaps.push(`Claims could not be parsed from ${payload.unparsedCount} lane(s), so agreement detection may be incomplete.`);
   }
@@ -126,11 +126,11 @@ function gapsFor(payload, share) {
 export function renderReceiptMarkdown(receipt) {
   const { envelope, payload } = receipt;
   const md = [];
-  md.push(`# Decision receipt — ${payload.recipeName || "Helperpass run"}`);
+  md.push(`# Decision receipt, ${payload.recipeName || "Helperpass run"}`);
   md.push("");
   md.push(`**Decision:** ${envelope.decisionId} · **When:** ${fmtDate(envelope.date)}`);
   md.push(`**Hash:** sha256:${envelope.hash.slice(0, 16)}… (full hash in the JSON twin)`);
-  if (envelope.chainedFrom) md.push(`**Continues:** decision ${String(envelope.chainedFrom.id).slice(0, 8)} — ${envelope.chainedFrom.finalCall}`);
+  if (envelope.chainedFrom) md.push(`**Continues:** decision ${String(envelope.chainedFrom.id).slice(0, 8)}, ${envelope.chainedFrom.finalCall}`);
   if (WITHHELD[envelope.share]) md.push(`**${WITHHELD[envelope.share]}**`);
   md.push("");
   if (envelope.share === "full") {
@@ -138,22 +138,22 @@ export function renderReceiptMarkdown(receipt) {
     md.push("");
     md.push(payload.consent ? `**Approved:** "${payload.consent}"` : `**Approved:** not recorded (see Gaps).`);
     const lanes = payload.approvedLanes || [];
-    if (lanes.length) { md.push(""); md.push("## The team"); for (const l of lanes) md.push(`- ${l.duty || l.stepId} — ${l.provider}${l.door ? ` (${l.door})` : ""}`); }
+    if (lanes.length) { md.push(""); md.push("## The team"); for (const l of lanes) md.push(`- ${l.duty || l.stepId}, ${l.provider}${l.door ? ` (${l.door})` : ""}`); }
     if ((payload.recommendations || []).length) { md.push(""); md.push("## What each helper concluded"); for (const r of payload.recommendations) md.push(`- **${r.role}** (${r.provider}): ${r.summary}`); }
     if ((payload.disagreementDetail || []).length) {
       md.push(""); md.push("## Where they split");
-      for (const d of payload.disagreementDetail) { md.push(`- **${d.topic}**${d.resolved ? " (later resolved)" : ""}`); for (const p of d.positions || []) md.push(`  - ${p.provider} — ${p.stance}: ${p.detail}`); }
+      for (const d of payload.disagreementDetail) { md.push(`- **${d.topic}**${d.resolved ? " (later resolved)" : ""}`); for (const p of d.positions || []) md.push(`  - ${p.provider}, ${p.stance}: ${p.detail}`); }
     } else if (payload.disagreementCount) { md.push(""); md.push("## Where they split"); md.push(`${payload.disagreementCount} disagreement(s) were recorded; per-position detail was not kept for this entry.`); }
-    if ((payload.agreementDetail || []).length) { md.push(""); md.push("## Where they agreed"); for (const a of payload.agreementDetail) md.push(`- **${a.topic}** — ${(a.positions || []).map((p) => `${p.provider}: ${p.stance}`).join("; ")}`); }
+    if ((payload.agreementDetail || []).length) { md.push(""); md.push("## Where they agreed"); for (const a of payload.agreementDetail) md.push(`- **${a.topic}**, ${(a.positions || []).map((p) => `${p.provider}: ${p.stance}`).join("; ")}`); }
     if ((payload.attachments || []).length) { md.push(""); md.push("## Evidence the helpers saw"); for (const a of payload.attachments) md.push(`- ${a.name} (${a.kind})`); }
   } else if (envelope.share === "summary") {
     md.push(`**The question (first line):** ${payload.briefFirstLine}`);
     md.push("");
     md.push(payload.consent ? `**Approved:** "${payload.consent}"` : `**Approved:** not recorded (see Gaps).`);
-    if (payload.lanes.length) { md.push(""); md.push("## The team"); for (const l of payload.lanes) md.push(`- ${l.duty || "lane"} — ${l.provider}${l.door ? ` (${l.door})` : ""}`); }
-    if (payload.recommendations.length) { md.push(""); md.push("## Who was asked"); for (const r of payload.recommendations) md.push(`- **${r.role || "helper"}** (${r.provider || "unknown"}) — position withheld at this share level`); }
-    if (payload.disagreementTopics.length) { md.push(""); md.push("## Where they split (topics only)"); for (const d of payload.disagreementTopics) md.push(`- **${d.topic}** — ${d.positions} position(s)${d.resolved ? ", later resolved" : ""}; stances withheld at this share level`); }
-    if (payload.agreementTopics.length) { md.push(""); md.push("## Where they agreed (topics only)"); for (const a of payload.agreementTopics) md.push(`- **${a.topic}** — ${a.providers.join(", ")}`); }
+    if (payload.lanes.length) { md.push(""); md.push("## The team"); for (const l of payload.lanes) md.push(`- ${l.duty || "lane"}, ${l.provider}${l.door ? ` (${l.door})` : ""}`); }
+    if (payload.recommendations.length) { md.push(""); md.push("## Who was asked"); for (const r of payload.recommendations) md.push(`- **${r.role || "helper"}** (${r.provider || "unknown"}), position withheld at this share level`); }
+    if (payload.disagreementTopics.length) { md.push(""); md.push("## Where they split (topics only)"); for (const d of payload.disagreementTopics) md.push(`- **${d.topic}**, ${d.positions} position(s)${d.resolved ? ", later resolved" : ""}; stances withheld at this share level`); }
+    if (payload.agreementTopics.length) { md.push(""); md.push("## Where they agreed (topics only)"); for (const a of payload.agreementTopics) md.push(`- **${a.topic}**, ${a.providers.join(", ")}`); }
     if (payload.attachments.length) { md.push(""); md.push("## Evidence the helpers saw"); for (const a of payload.attachments) md.push(`- ${a.name} (${a.kind})`); }
     if (payload.synthesis) { md.push(""); md.push("## Synthesis"); md.push(payload.synthesis); }
   }
@@ -178,14 +178,14 @@ export function renderReceiptHtml(receipt) {
   let body = "";
   if (envelope.share === "full") {
     body += `<p class="question">${escapeHtml(payload.brief || "")}</p>`;
-    body += payload.consent ? `<h2>Approved</h2><p>&ldquo;${escapeHtml(payload.consent)}&rdquo;</p>` : `<h2>Approved</h2><p>Not recorded — see Gaps &amp; limits.</p>`;
+    body += payload.consent ? `<h2>Approved</h2><p>&ldquo;${escapeHtml(payload.consent)}&rdquo;</p>` : `<h2>Approved</h2><p>Not recorded, see Gaps &amp; limits.</p>`;
     if ((payload.recommendations || []).length) body += `<h2>What each helper concluded</h2><ul>${payload.recommendations.map((r) => `<li><strong>${escapeHtml(r.role)}</strong> <span class="prov">${escapeHtml(r.provider)}</span><br>${escapeHtml(r.summary)}</li>`).join("")}</ul>`;
-    if ((payload.disagreementDetail || []).length) body += `<h2>Where they split</h2>` + payload.disagreementDetail.map((d) => `<div class="split"><strong>${escapeHtml(d.topic)}</strong>${d.resolved ? ' <span class="ok">(later resolved)</span>' : ""}<ul>${(d.positions || []).map((p) => `<li><span class="prov">${escapeHtml(p.provider)}</span> — ${escapeHtml(p.stance)}: ${escapeHtml(p.detail)}</li>`).join("")}</ul></div>`).join("\n");
+    if ((payload.disagreementDetail || []).length) body += `<h2>Where they split</h2>` + payload.disagreementDetail.map((d) => `<div class="split"><strong>${escapeHtml(d.topic)}</strong>${d.resolved ? ' <span class="ok">(later resolved)</span>' : ""}<ul>${(d.positions || []).map((p) => `<li><span class="prov">${escapeHtml(p.provider)}</span>, ${escapeHtml(p.stance)}: ${escapeHtml(p.detail)}</li>`).join("")}</ul></div>`).join("\n");
   } else if (envelope.share === "summary") {
     body += `<p class="question">${escapeHtml(payload.briefFirstLine)}</p>`;
-    body += payload.consent ? `<h2>Approved</h2><p>&ldquo;${escapeHtml(payload.consent)}&rdquo;</p>` : `<h2>Approved</h2><p>Not recorded — see Gaps &amp; limits.</p>`;
-    if (payload.recommendations.length) body += `<h2>Who was asked</h2><ul>${payload.recommendations.map((r) => `<li><strong>${escapeHtml(r.role || "helper")}</strong> <span class="prov">${escapeHtml(r.provider || "unknown")}</span> — position withheld at this share level</li>`).join("")}</ul>`;
-    if (payload.disagreementTopics.length) body += `<h2>Where they split (topics only)</h2>` + payload.disagreementTopics.map((d) => `<div class="split"><strong>${escapeHtml(d.topic)}</strong> — ${d.positions} position(s)${d.resolved ? ", later resolved" : ""}; stances withheld</div>`).join("\n");
+    body += payload.consent ? `<h2>Approved</h2><p>&ldquo;${escapeHtml(payload.consent)}&rdquo;</p>` : `<h2>Approved</h2><p>Not recorded, see Gaps &amp; limits.</p>`;
+    if (payload.recommendations.length) body += `<h2>Who was asked</h2><ul>${payload.recommendations.map((r) => `<li><strong>${escapeHtml(r.role || "helper")}</strong> <span class="prov">${escapeHtml(r.provider || "unknown")}</span>, position withheld at this share level</li>`).join("")}</ul>`;
+    if (payload.disagreementTopics.length) body += `<h2>Where they split (topics only)</h2>` + payload.disagreementTopics.map((d) => `<div class="split"><strong>${escapeHtml(d.topic)}</strong>, ${d.positions} position(s)${d.resolved ? ", later resolved" : ""}; stances withheld</div>`).join("\n");
     if (payload.synthesis) body += `<h2>Synthesis</h2><div class="verdict">${escapeHtml(payload.synthesis)}</div>`;
   }
   return `<!DOCTYPE html>
@@ -193,7 +193,7 @@ export function renderReceiptHtml(receipt) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Decision receipt — ${escapeHtml(payload.recipeName || "Helperpass run")}</title>
+<title>Decision receipt, ${escapeHtml(payload.recipeName || "Helperpass run")}</title>
 <style>
   :root { --paper:#FBF9F3; --card:#FFFDF8; --ink:#1D1A15; --faint:#6D665B; --red:#BC2A1B; --blue:#1F3A7D; --line:#E3DCCB; }
   * { box-sizing: border-box; }
@@ -221,7 +221,7 @@ export function renderReceiptHtml(receipt) {
   <h1>${escapeHtml(payload.recipeName || "Helperpass run")}</h1>
   <div class="meta">${escapeHtml(fmtDate(envelope.date))} · Decision ${escapeHtml(envelope.decisionId)} · sha256:${escapeHtml(envelope.hash.slice(0, 16))}…</div>
   ${WITHHELD[envelope.share] ? `<p class="meta">${escapeHtml(WITHHELD[envelope.share])}</p>` : ""}
-  ${envelope.chainedFrom ? `<p class="meta">Continues decision ${escapeHtml(String(envelope.chainedFrom.id).slice(0, 8))} — ${escapeHtml(envelope.chainedFrom.finalCall)}</p>` : ""}
+  ${envelope.chainedFrom ? `<p class="meta">Continues decision ${escapeHtml(String(envelope.chainedFrom.id).slice(0, 8))}, ${escapeHtml(envelope.chainedFrom.finalCall)}</p>` : ""}
   ${body}
   <h2>The final call</h2>
   <div class="verdict"><p>${escapeHtml(payload.finalCall || "(no final call recorded)")}</p></div>
@@ -244,7 +244,7 @@ export function verifyReceipt(receipt, logEntry = null) {
   const selfOk = !!(receipt && receipt.envelope && receipt.payload && payloadHash(receipt.payload) === receipt.envelope.hash);
   // A receipt whose payload does not hash to its own envelope is
   // internally broken: the answer is "none" even if the envelope hash
-  // happens to match a real log entry — otherwise a tampered payload
+  // happens to match a real log entry, otherwise a tampered payload
   // could ride on a genuine hash.
   if (!selfOk) return "none";
   let logOk = false;
