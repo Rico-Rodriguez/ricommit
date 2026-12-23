@@ -89,7 +89,7 @@ The site, [ricommit.com](https://ricommit.com), is prompt-first: the front door 
 - **Skill packaging** (`skill/SKILL.md`, `bin/ricommit.mjs`) — the
   agent-facing install: a skill manifest plus a thin JSON CLI
   (`health` / `verify` / `plan` / `approve` / `run` / `record-lane` /
-  `collect`) over the engine. `plan` produces the pre-flight plan
+  `collect` / `receipt` / `crossed`) over the engine. `plan` produces the pre-flight plan
   (`src/plan.js`) — duties, helpers, efforts, surfaces, attachments,
   estimate — and `run` refuses to execute without the single-use
   approval token `approve` issued for that exact plan. Every run,
@@ -100,6 +100,19 @@ The site, [ricommit.com](https://ricommit.com), is prompt-first: the front door 
   from structured claims in `src/disagreement.js`), and a **persistent
   decision log** (`data/decisions.json`: date, brief, who recommended what,
   final call, outcome).
+- **Decision receipts** (`src/receiptEnvelope.js`, `receipt` command) —
+  any logged decision renders as a portable receipt: Markdown, a
+  self-contained HTML page, and a JSON twin embedded in the HTML. The
+  receipt carries a content hash, a chosen share level (full, summary
+  by default, or minimal), and an optional link to the decision it
+  continues. `receipt --verify` checks a receipt against its own
+  payload and, when the decision is in the local log, against the
+  stored entry.
+- **What-crossed view** (`src/crossed.js`, `crossed` command) — for any
+  decision, the itemized list of what each helper was sent (the brief,
+  the exact attachment slices, chained step outputs) and what never
+  left the machine: unsent attachment remainders, the approval words,
+  the log itself, and helpers' raw answers to each other.
 - **Front end** (`public/index.html`) — workflow cards, brief box, usage
   preview, run view with per-lane status, disagreement/agreement views,
   decision log, usage panel, setup view. No coding vocabulary anywhere.
