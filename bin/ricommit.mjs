@@ -73,7 +73,7 @@ function usage() {
       "node bin/ricommit.mjs report [--decision <id>] — render a run's one-page review record (Markdown + HTML) into ricommit-out/; defaults to the latest decision",
       "node bin/ricommit.mjs receipt [--decision <id>] [--share <full|summary|minimal>] [--chain <decision-id>] [--out <dir>] — render a portable decision receipt (Markdown + HTML + JSON twin) into data/receipts/<id>/; default share level is summary",
       "node bin/ricommit.mjs receipt --verify <path-to-receipt.json> — check a receipt's hash against its own payload and, when the decision is in the local log, against the stored entry",
-      "node bin/ricommit.mjs crossed [--decision <id>] [--out <dir>] — render the what-crossed view for a decision (what each helper was sent, and what never left) into data/crossed/<id>/; defaults to the latest decision",
+      "node bin/ricommit.mjs crossed [--decision <id>] [--out <dir>] — render the what-crossed view for a decision (what each helper was sent, and what the run did not send) into data/crossed/<id>/; defaults to the latest decision",
       "node bin/ricommit.mjs staffing [--assignments '<json>'] [--surfaces '<json>'] [--clear] — show or record the standing staffing sheet (the team the user picked once); plans fall back to it",
     ],
     recipes: RECIPES.map(({ id, name, roundCap, steps }) => ({ id, name, roundCap, stepIds: steps.map((s) => s.id) })),
@@ -646,7 +646,7 @@ async function receipt(args) {
 }
 
 // The what-crossed view: what each helper on a run was actually sent,
-// and what never left the owner's machine (src/crossed.js).
+// and what the run did not send (src/crossed.js).
 async function crossed(args) {
   const { flags } = parseFlags(args);
   const log = new DecisionLog(decisionsFile());

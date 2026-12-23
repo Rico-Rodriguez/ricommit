@@ -16,6 +16,13 @@
 //   machine", never "verified" or "certified".
 // - Withheld material is named, not silently absent: every receipt
 //   below full states its share level and what it withholds.
+// - Receipt format v2 (Dec 22, 2026, after the Helperpass red-team
+//   loop run against the product itself): the hash binds the envelope
+//   fields (version, kind, decision id, date, share level, chain link)
+//   together with the payload. In v1 the hash covered the payload
+//   only, so the share level or chain link on a receipt could be
+//   altered without failing verification. v1 receipts still verify
+//   under the legacy rule so receipts already shared keep working.
 import { createHash } from "node:crypto";
 import { escapeHtml } from "./report.js";
 
@@ -35,6 +42,22 @@ export function canonicalize(value) {
 
 export function payloadHash(payload) {
   return createHash("sha256").update(JSON.stringify(canonicalize(payload)), "utf8").digest("hex");
+}
+
+// The v2 receipt hash: the envelope fields are hashed together with
+// the payload, so changing the claimed share level, the decision id,
+// the date, or the chain link on a receipt breaks its hash exactly
+// like changing a word of the contents does.
+export function receiptHash(fields, payload) {
+  return payloadHash({
+    receiptVersion: fields.receiptVersion,
+    kind: fields.kind,
+    decisionId: fields.decisionId,
+    date: fields.date,
+    share: fields.share,
+    chainedFrom: fields.chainedFrom ?? null,
+    payload,
+  });
 }
 
 function firstLine(text) {
@@ -89,15 +112,15 @@ const WITHHELD = {
 // object that receipt.json carries verbatim.
 export function buildReceipt(entry, { share = "summary", chainedFrom = null } = {}) {
   const payload = filterByShare(entry, share);
-  const envelope = {
-    receiptVersion: 1,
+  const fields = {
+    receiptVersion: 2,
     kind: "helperpass-decision-receipt",
     decisionId: entry.id,
     date: entry.date,
     share,
-    hash: payloadHash(payload),
     ...(chainedFrom ? { chainedFrom: { id: chainedFrom.id, finalCall: firstLine(chainedFrom.finalCall || firstParagraph(chainedFrom.synthesis)) } } : {}),
   };
+  const envelope = { ...fields, hash: receiptHash(fields, payload) };
   return { envelope, payload };
 }
 
@@ -118,7 +141,7 @@ function gapsFor(payload, share) {
     if (payload.unparsedCount) gaps.push(`Claims could not be parsed from ${payload.unparsedCount} lane(s), so agreement detection may be incomplete.`);
   }
   gaps.push("Lanes driven by hand (web chats, app windows) are attested by the host agent, not independently witnessed.");
-  gaps.push("The hash on this receipt matches the record on the owner's machine at render time. It is tamper evidence for the receipt itself, not a certification of the record.");
+  gaps.push("The hash ties this receipt to the record on the owner's machine as it stood at render time, and it covers the share level and the chain link as well as the contents. Checking it shows consistency with that record. It does not prove the record was never edited before rendering, and it does not prove who authored the record.");
   return gaps;
 }
 
@@ -241,8 +264,14 @@ export function renderReceiptHtml(receipt) {
 // payload hashes to the envelope hash; log = re-deriving the payload
 // from the stored entry at the same share level hashes identically.
 export function verifyReceipt(receipt, logEntry = null) {
-  const selfOk = !!(receipt && receipt.envelope && receipt.payload && payloadHash(receipt.payload) === receipt.envelope.hash);
-  // A receipt whose payload does not hash to its own envelope is
+  if (!receipt || !receipt.envelope || !receipt.payload) return "none";
+  const env = receipt.envelope;
+  const v2 = (env.receiptVersion || 1) >= 2;
+  // v2: the hash binds the envelope fields to the payload. v1
+  // (legacy): the hash covered the payload alone.
+  const hashOf = (fields, payload) => (v2 ? receiptHash(fields, payload) : payloadHash(payload));
+  const selfOk = hashOf(env, receipt.payload) === env.hash;
+  // A receipt whose contents do not hash to its own envelope is
   // internally broken: the answer is "none" even if the envelope hash
   // happens to match a real log entry, otherwise a tampered payload
   // could ride on a genuine hash.
@@ -250,8 +279,15 @@ export function verifyReceipt(receipt, logEntry = null) {
   let logOk = false;
   if (logEntry) {
     try {
-      const derived = filterByShare(logEntry, receipt.envelope.share);
-      logOk = payloadHash(derived) === receipt.envelope.hash;
+      const derived = filterByShare(logEntry, env.share);
+      // The chain link lives only in the receipt, so the log-side
+      // check takes it from the envelope under test; the decision id
+      // and date come from the log entry itself, so an envelope that
+      // re-points the receipt at another decision fails here.
+      const fields = v2
+        ? { receiptVersion: env.receiptVersion, kind: env.kind, decisionId: logEntry.id, date: logEntry.date, share: env.share, chainedFrom: env.chainedFrom }
+        : env;
+      logOk = hashOf(fields, derived) === env.hash;
     } catch { logOk = false; }
   }
   return logOk ? "both" : "self";

@@ -49,10 +49,12 @@ test("brief section states the recorded length and the packet cap", () => {
   assert.match(md, /20000/);
 });
 
-test("never-crossed names the standing withholdings", () => {
+test("did-not-send names the standing withholdings in run-scoped wording", () => {
   const md = renderCrossedMarkdown(buildCrossed(ENTRY));
-  assert.match(md, /approval words and the decision log itself are never placed/);
-  assert.match(md, /never receive each other's raw answers/);
+  assert.match(md, /## What this run did not send/);
+  assert.match(md, /approval words and the decision log itself are not placed in any helper's packet/);
+  assert.match(md, /written at that helper's provider, outside this machine/);
+  assert.doesNotMatch(md, /never crossed|never left the machine/);
 });
 
 test("entry without attachments or lanes still renders", () => {

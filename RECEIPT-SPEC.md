@@ -6,6 +6,16 @@ default the same day). Implementation: src/receiptEnvelope.js, the
 Two semantics were settled during the build and are recorded inline
 below: the hash covers the emitted payload, and a payload that does
 not hash to its own envelope verifies as "none" outright.
+Amendment (Dec 22, 2026, from the Helperpass red-team loop run
+against the product itself): receipt format v2. The v1 hash covered
+the payload only, so a receipt's share level or chain link could be
+altered without failing verification. The v2 hash binds the envelope
+fields (version, kind, decision id, date, share level, chain link)
+together with the payload. v1 receipts still verify under the legacy
+rule. The same loop narrowed the copy: verify means consistency with
+the record on the owner's machine, and the what-crossed view now
+speaks of what a run did not send rather than what never left the
+machine.
 Origin: launch-week feedback. Three unrelated commenters on the Dec 21
 r/ClaudeAI launch post named the record, not the orchestration, as the
 value: "the log is the product" (u/DMAE1133), a wish for "a built-in

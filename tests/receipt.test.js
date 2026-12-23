@@ -95,5 +95,34 @@ test("html embeds a JSON twin that parses and equals receipt.json content", () =
   assert.ok(m, "embedded JSON block missing");
   const parsed = JSON.parse(m[1]);
   assert.deepEqual(parsed, JSON.parse(JSON.stringify(built)));
-  assert.equal(payloadHash(parsed.payload), built.envelope.hash);
+  assert.equal(verifyReceipt(parsed, ENTRY), "both");
+});
+
+test("v2 hash binds the envelope: share level, chain link, and decision id are covered", () => {
+  const built = buildReceipt(ENTRY, { share: "summary", chainedFrom: { id: "parent-123", finalCall: "Earlier call." } });
+  assert.equal(built.envelope.receiptVersion, 2);
+  assert.equal(verifyReceipt(built, ENTRY), "both");
+  const clone = () => JSON.parse(JSON.stringify(built));
+  const byShare = clone(); byShare.envelope.share = "full";
+  assert.equal(verifyReceipt(byShare, ENTRY), "none");
+  const byChainCall = clone(); byChainCall.envelope.chainedFrom.finalCall = "A different earlier call.";
+  assert.equal(verifyReceipt(byChainCall, ENTRY), "none");
+  const byChainId = clone(); byChainId.envelope.chainedFrom.id = "parent-999";
+  assert.equal(verifyReceipt(byChainId, ENTRY), "none");
+  const byDecision = clone(); byDecision.envelope.decisionId = "87654321-aaaa-bbbb-cccc-dddddddddddd";
+  assert.equal(verifyReceipt(byDecision, ENTRY), "none");
+  const byDate = clone(); byDate.envelope.date = "2026-12-25T10:00:00.000Z";
+  assert.equal(verifyReceipt(byDate, ENTRY), "none");
+});
+
+test("v1 receipts still verify under the legacy payload-only rule", () => {
+  const payload = filterByShare(ENTRY, "summary");
+  const v1 = {
+    envelope: { receiptVersion: 1, kind: "helperpass-decision-receipt", decisionId: ENTRY.id, date: ENTRY.date, share: "summary", hash: payloadHash(payload) },
+    payload,
+  };
+  assert.equal(verifyReceipt(v1, ENTRY), "both");
+  assert.equal(verifyReceipt(v1), "self");
+  const tampered = JSON.parse(JSON.stringify(v1)); tampered.payload.finalCall = "Changed.";
+  assert.equal(verifyReceipt(tampered, ENTRY), "none");
 });
