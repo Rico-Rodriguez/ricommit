@@ -36,6 +36,7 @@ import { parseClaims } from "../src/claims.js";
 import { findDisagreements } from "../src/disagreement.js";
 import { renderReport } from "../src/report.js";
 import { buildReceipt, renderReceiptMarkdown, renderReceiptHtml, verifyReceipt } from "../src/receiptEnvelope.js";
+import { buildCrossed, renderCrossedMarkdown, renderCrossedHtml } from "../src/crossed.js";
 import { loadStaffing, saveStaffing, applyStaffing } from "../src/staffing.js";
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -72,6 +73,7 @@ function usage() {
       "node bin/ricommit.mjs report [--decision <id>] — render a run's one-page review record (Markdown + HTML) into ricommit-out/; defaults to the latest decision",
       "node bin/ricommit.mjs receipt [--decision <id>] [--share <full|summary|minimal>] [--chain <decision-id>] [--out <dir>] — render a portable decision receipt (Markdown + HTML + JSON twin) into data/receipts/<id>/; default share level is summary",
       "node bin/ricommit.mjs receipt --verify <path-to-receipt.json> — check a receipt's hash against its own payload and, when the decision is in the local log, against the stored entry",
+      "node bin/ricommit.mjs crossed [--decision <id>] [--out <dir>] — render the what-crossed view for a decision (what each helper was sent, and what never left) into data/crossed/<id>/; defaults to the latest decision",
       "node bin/ricommit.mjs staffing [--assignments '<json>'] [--surfaces '<json>'] [--clear] — show or record the standing staffing sheet (the team the user picked once); plans fall back to it",
     ],
     recipes: RECIPES.map(({ id, name, roundCap, steps }) => ({ id, name, roundCap, stepIds: steps.map((s) => s.id) })),
@@ -643,6 +645,29 @@ async function receipt(args) {
   print({ ok: true, command: "receipt", decisionId: entry.id, share: built.envelope.share, hash: built.envelope.hash, receipt: paths });
 }
 
+// The what-crossed view: what each helper on a run was actually sent,
+// and what never left the owner's machine (src/crossed.js).
+async function crossed(args) {
+  const { flags } = parseFlags(args);
+  const log = new DecisionLog(decisionsFile());
+  const entries = await log.list();
+  if (!entries.length) throw new Error("The decision log is empty — nothing to show yet.");
+  const entry = flags.decision ? entries.find((e) => e.id === flags.decision || e.id.startsWith(flags.decision)) : entries[0];
+  if (!entry) throw new Error(`No decision-log entry matches ${flags.decision}.`);
+  const model = buildCrossed(entry);
+  const dir = flags.out || join(repoRoot, "data", "crossed", entry.id);
+  mkdirSync(dir, { recursive: true });
+  const paths = {
+    markdown: join(dir, "crossed.md"),
+    html: join(dir, "crossed.html"),
+    json: join(dir, "crossed.json"),
+  };
+  writeFileSync(paths.markdown, renderCrossedMarkdown(model));
+  writeFileSync(paths.html, renderCrossedHtml(model));
+  writeFileSync(paths.json, JSON.stringify(model, null, 2) + "\n");
+  print({ ok: true, command: "crossed", decisionId: entry.id, crossed: paths });
+}
+
 // --- Host-driven lanes: record-lane + collect -------------------------
 // The sanctioned path for surfaces the CLI cannot drive itself (web
 // chats, app windows, another agent). The host runs each lane on the
@@ -890,6 +915,8 @@ try {
     await report(args);
   } else if (command === "receipt") {
     await receipt(args);
+  } else if (command === "crossed") {
+    await crossed(args);
   } else if (command === "help" || command === "--help" || command === "-h") {
     print({ ok: true, command: "help", ...usage() });
   } else {

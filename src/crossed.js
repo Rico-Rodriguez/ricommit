@@ -1,0 +1,153 @@
+// The what-crossed view (Dec 22, 2026, the second build in the
+// decision-record series, after the portable receipt).
+//
+// Origin: launch feedback. u/mossaicc asked for a diff view of what got
+// redacted and what actually went to each helper. This view answers the
+// factual half of that from the decision-log entry alone: the brief and
+// the attachment slices are assembled once per run and carried in EVERY
+// lane's packet (src/engine.js), attachments cross only as the exact
+// slices the plan bound by hash (src/canonical.js, size vs sentChars),
+// and some things the log holds never enter a packet at all.
+//
+// Honesty rules, same as the report and the receipt:
+// - Everything below is derived from the stored entry. Where the entry
+//   cannot prove a per-lane difference, the view says the packet was
+//   shared, it does not invent per-lane redactions that do not exist.
+// - Standing engine facts (chained step outputs, the consent words and
+//   the log itself never crossing) are labeled as standing rules, not
+//   as per-run measurements.
+import { escapeHtml } from "./report.js";
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? String(iso || "") : d.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+}
+
+// Build the crossed model from a decision-log entry.
+export function buildCrossed(entry) {
+  const attachments = (entry.attachments || []).map((a) => {
+    const size = a.size ?? null;
+    const sent = a.sentChars ?? null;
+    return {
+      name: a.name,
+      kind: a.kind || "text",
+      size,
+      sentChars: sent,
+      heldBackChars: size != null && sent != null ? Math.max(0, size - sent) : null,
+      truncated: !!a.truncated || (size != null && sent != null && sent < size),
+      sha256: a.sha256 || null,
+    };
+  });
+  const lanes = (entry.approvedLanes || []).map((l) => ({
+    duty: l.duty || l.stepId || "lane",
+    provider: l.provider || null,
+    door: l.door || null,
+  }));
+  const executed = Array.isArray(entry.executedLanes) ? entry.executedLanes : null;
+  return {
+    decisionId: entry.id,
+    date: entry.date,
+    recipeName: entry.recipeName || null,
+    brief: entry.brief || "",
+    briefChars: (entry.brief || "").length,
+    briefCap: 20000,
+    attachments,
+    lanes,
+    executedCount: executed ? executed.length : null,
+    status: entry.status || null,
+    hasConsent: !!entry.consent,
+  };
+}
+
+function heldBackLines(m) {
+  const lines = [];
+  for (const a of m.attachments) {
+    if (a.truncated && a.heldBackChars) lines.push(`Attachment "${a.name}": ${a.heldBackChars} of ${a.size} characters were held back, helpers received only the ${a.sentChars}-character slice bound into the plan.`);
+    else if (a.truncated) lines.push(`Attachment "${a.name}" was truncated to the slice bound into the plan; the full content never crossed.`);
+  }
+  if (m.attachments.length) lines.push("The full, unsliced content of every attachment never crosses, only the slices above do.");
+  lines.push("The approval words and the decision log itself are never placed in a helper's packet.");
+  lines.push("Helpers never receive each other's raw answers, during a run each step's packet carries the chained outputs of the steps before it, and positions are compared only when the run is collected.");
+  return lines;
+}
+
+export function renderCrossedMarkdown(m) {
+  const md = [];
+  md.push(`# What crossed, ${m.recipeName || "Helperpass run"}`);
+  md.push("");
+  md.push(`**Decision:** ${m.decisionId} · **When:** ${fmtDate(m.date)}${m.status ? ` · **Status:** ${m.status}` : ""}`);
+  md.push("");
+  md.push("## Sent to every helper on the run");
+  md.push(`- **The brief**, ${m.briefChars} characters as recorded (packets cap the brief at ${m.briefCap} characters; a longer brief is cut there and the cut is flagged on the plan).`);
+  if (m.attachments.length) {
+    md.push("- **Attachments** (the same sliced block rides in every lane's packet):");
+    for (const a of m.attachments) md.push(`  - ${a.name} (${a.kind}), ${a.sentChars} of ${a.size} characters sent${a.truncated ? ", truncated to the bound slice" : ""}${a.sha256 ? `, slice sha256 ${a.sha256}…` : ""}`);
+  } else {
+    md.push("- **Attachments**, none on this run.");
+  }
+  md.push("- **Chained step outputs**, each step's packet also carried the outputs of the steps before it in the same round (standing rule of the run engine).");
+  md.push("");
+  md.push("## The lanes");
+  if (m.lanes.length) for (const l of m.lanes) md.push(`- ${l.duty}, ${l.provider || "unknown"}${l.door ? ` (${l.door})` : ""}`);
+  else md.push("No lane detail was kept for this entry.");
+  if (m.executedCount != null) { md.push(""); md.push(`Executed lanes recorded: ${m.executedCount}.`); }
+  md.push("");
+  md.push("## What never crossed");
+  for (const line of heldBackLines(m)) md.push(`- ${line}`);
+  md.push("");
+  md.push("---");
+  md.push(`Generated by Helperpass · decision ${m.decisionId}`);
+  return md.join("\n") + "\n";
+}
+
+export function renderCrossedHtml(m) {
+  const attach = m.attachments.length
+    ? `<h2>Attachments (same sliced block in every packet)</h2><ul>${m.attachments.map((a) => `<li>${escapeHtml(a.name)} <span class="prov">${escapeHtml(a.kind)}</span>, ${a.sentChars} of ${a.size} characters sent${a.truncated ? ", truncated to the bound slice" : ""}${a.sha256 ? `, slice sha256 ${escapeHtml(a.sha256)}…` : ""}</li>`).join("")}</ul>`
+    : `<h2>Attachments</h2><p>None on this run.</p>`;
+  const lanes = m.lanes.length
+    ? `<h2>The lanes</h2><ul>${m.lanes.map((l) => `<li>${escapeHtml(l.duty)}, ${escapeHtml(l.provider || "unknown")}${l.door ? ` <span class="prov">(${escapeHtml(l.door)})</span>` : ""}</li>`).join("")}</ul>`
+    : `<h2>The lanes</h2><p>No lane detail was kept for this entry.</p>`;
+  const held = heldBackLines(m).map((l) => `<li>${escapeHtml(l)}</li>`).join("\n");
+  const json = JSON.stringify(m, null, 2).replace(/</g, "\\u003c");
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What crossed, ${escapeHtml(m.recipeName || "Helperpass run")}</title>
+<style>
+  :root { --paper:#FBF9F3; --card:#FFFDF8; --ink:#1D1A15; --faint:#6D665B; --red:#BC2A1B; --blue:#1F3A7D; --line:#E3DCCB; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 56px; }
+  .brand { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--red); font-weight: 700; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 6px 0 4px; }
+  .meta { color: var(--faint); font-size: 13px; margin-bottom: 20px; word-break: break-all; }
+  h2 { font-size: 15px; letter-spacing: .06em; text-transform: uppercase; margin: 28px 0 8px; }
+  ul { margin: 6px 0; padding-left: 20px; } li { margin: 6px 0; }
+  .prov { color: var(--faint); font-size: 13px; }
+  footer { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 10px; color: var(--faint); font-size: 12px; word-break: break-all; }
+  @media print { body { background: #fff; } main { padding: 0; } }
+</style>
+<script type="application/json" id="what-crossed">${json}</script>
+</head>
+<body>
+<main>
+  <div class="brand">Helperpass · What crossed</div>
+  <h1>${escapeHtml(m.recipeName || "Helperpass run")}</h1>
+  <div class="meta">${escapeHtml(fmtDate(m.date))} · Decision ${escapeHtml(m.decisionId)}</div>
+  <h2>Sent to every helper on the run</h2>
+  <ul>
+    <li><strong>The brief</strong>, ${m.briefChars} characters as recorded (packets cap the brief at ${m.briefCap} characters; a longer brief is cut there and the cut is flagged on the plan).</li>
+    <li><strong>Chained step outputs</strong>, each step's packet also carried the outputs of the steps before it in the same round (standing rule of the run engine).</li>
+  </ul>
+  ${attach}
+  ${lanes}
+  <h2>What never crossed</h2>
+  <ul>${held}</ul>
+  <footer>Generated by Helperpass · decision ${escapeHtml(m.decisionId)}</footer>
+</main>
+</body>
+</html>
+`;
+}
