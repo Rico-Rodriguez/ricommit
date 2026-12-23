@@ -7,7 +7,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/engine.test.js tests/plan.test.js tests/report.test.js tests/staffing.test.js tests/receipts.test.js tests/astra-fixes.test.js"
+    "test": "node --test tests/engine.test.js tests/plan.test.js tests/report.test.js tests/staffing.test.js tests/receipts.test.js tests/astra-fixes.test.js tests/receipt.test.js"
   },
   "type": "module",
   "version": "0.1.0"

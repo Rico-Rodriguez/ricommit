@@ -35,6 +35,7 @@ import { receiptFor, checkReceipt, stripReceipt } from "../src/receipts.js";
 import { parseClaims } from "../src/claims.js";
 import { findDisagreements } from "../src/disagreement.js";
 import { renderReport } from "../src/report.js";
+import { buildReceipt, renderReceiptMarkdown, renderReceiptHtml, verifyReceipt } from "../src/receiptEnvelope.js";
 import { loadStaffing, saveStaffing, applyStaffing } from "../src/staffing.js";
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -69,6 +70,8 @@ function usage() {
       "node bin/ricommit.mjs record-lane (--approval <token> | --run <run-id>) --step <step-id> --file <path> [--round <n>]",
       "node bin/ricommit.mjs collect --run <run-id>",
       "node bin/ricommit.mjs report [--decision <id>] — render a run's one-page review record (Markdown + HTML) into ricommit-out/; defaults to the latest decision",
+      "node bin/ricommit.mjs receipt [--decision <id>] [--share <full|summary|minimal>] [--chain <decision-id>] [--out <dir>] — render a portable decision receipt (Markdown + HTML + JSON twin) into data/receipts/<id>/; default share level is summary",
+      "node bin/ricommit.mjs receipt --verify <path-to-receipt.json> — check a receipt's hash against its own payload and, when the decision is in the local log, against the stored entry",
       "node bin/ricommit.mjs staffing [--assignments '<json>'] [--surfaces '<json>'] [--clear] — show or record the standing staffing sheet (the team the user picked once); plans fall back to it",
     ],
     recipes: RECIPES.map(({ id, name, roundCap, steps }) => ({ id, name, roundCap, stepIds: steps.map((s) => s.id) })),
@@ -603,6 +606,43 @@ async function report(args) {
   print({ ok: true, command: "report", decisionId: entry.id, report: paths });
 }
 
+// Portable decision receipt (RECEIPT-SPEC.md): the review record in an
+// envelope — share level, content hash, optional chain link, JSON twin —
+// for when the record leaves this machine.
+async function receipt(args) {
+  const { flags } = parseFlags(args);
+  const log = new DecisionLog(decisionsFile());
+  if (flags.verify) {
+    const parsed = JSON.parse(readFileSync(flags.verify, "utf8"));
+    const entries = await log.list().catch(() => []);
+    const logEntry = entries.find((e) => parsed && parsed.envelope && e.id === parsed.envelope.decisionId) || null;
+    const match = verifyReceipt(parsed, logEntry);
+    print({ ok: match !== "none", command: "receipt", verify: { file: flags.verify, decisionId: parsed?.envelope?.decisionId || null, match } });
+    return;
+  }
+  const entries = await log.list();
+  if (!entries.length) throw new Error("The decision log is empty — nothing to receipt yet.");
+  const entry = flags.decision ? entries.find((e) => e.id === flags.decision || e.id.startsWith(flags.decision)) : entries[0];
+  if (!entry) throw new Error(`No decision-log entry matches ${flags.decision}.`);
+  let chainedFrom = null;
+  if (flags.chain) {
+    chainedFrom = entries.find((e) => e.id === flags.chain || e.id.startsWith(flags.chain)) || null;
+    if (!chainedFrom) throw new Error(`No decision-log entry matches --chain ${flags.chain}.`);
+  }
+  const built = buildReceipt(entry, { share: flags.share || "summary", chainedFrom });
+  const dir = flags.out || join(repoRoot, "data", "receipts", entry.id);
+  mkdirSync(dir, { recursive: true });
+  const paths = {
+    markdown: join(dir, "receipt.md"),
+    html: join(dir, "receipt.html"),
+    json: join(dir, "receipt.json"),
+  };
+  writeFileSync(paths.markdown, renderReceiptMarkdown(built));
+  writeFileSync(paths.html, renderReceiptHtml(built));
+  writeFileSync(paths.json, JSON.stringify(built, null, 2) + "\n");
+  print({ ok: true, command: "receipt", decisionId: entry.id, share: built.envelope.share, hash: built.envelope.hash, receipt: paths });
+}
+
 // --- Host-driven lanes: record-lane + collect -------------------------
 // The sanctioned path for surfaces the CLI cannot drive itself (web
 // chats, app windows, another agent). The host runs each lane on the
@@ -848,6 +888,8 @@ try {
     await staffing(args);
   } else if (command === "report") {
     await report(args);
+  } else if (command === "receipt") {
+    await receipt(args);
   } else if (command === "help" || command === "--help" || command === "-h") {
     print({ ok: true, command: "help", ...usage() });
   } else {
